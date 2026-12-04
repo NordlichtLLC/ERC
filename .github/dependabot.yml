@@ -1,0 +1,24 @@
+
+version: 2
+
+updates:
+  # npm-зависимости серверной части
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      server-dependencies:
+        update-types:
+          - minor
+          - patch
+
+  # Версии GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /.github/workflows
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
