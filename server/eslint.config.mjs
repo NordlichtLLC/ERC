@@ -50,7 +50,6 @@ export default tseslint.config(
       'no-var': 'error',
       'prefer-const': 'error',
       'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
-      'curly': ['error', 'multi-line'],
       'eqeqeq': ['error', 'always', {
           null: 'ignore'
       }],

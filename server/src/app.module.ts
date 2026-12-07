@@ -1,9 +1,44 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.ts';
 import { AppService } from './app.service.ts';
+import { SequelizeModule } from '@nestjs/sequelize';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { resolve } from 'path';
+import { FinancialMessagesModule } from './modules/financial-messages/financial-messages.module.ts';
+import { RouterModule } from '@nestjs/core';
 
 @Module({
-	imports: [],
+	imports: [
+		ConfigModule.forRoot({
+			isGlobal: true,
+			envFilePath: resolve(process.cwd(), '../.env'),
+		}),
+		SequelizeModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: (config: ConfigService) => ({
+				dialect: 'mysql',
+				host: config.getOrThrow<string>('DB_MYSQL_HOST'),
+				port: Number(config.getOrThrow<string>('DB_MYSQL_PORT')),
+				username: config.getOrThrow<string>('DB_MYSQL_APP_USER_NAME'),
+				password: config.getOrThrow<string>('DB_MYSQL_APP_USER_PASSWORD'),
+				database: config.getOrThrow<string>('DB_MYSQL_NAME'),
+				autoLoadModels: true,
+				logging: false,
+				dialectOptions: {
+					ssl: false,
+					allowPublicKeyRetrieval: true,
+				},
+				synchronize: true,
+			}),
+		}),
+		RouterModule.register([
+			{
+				path: 'financial-messages',
+				module: FinancialMessagesModule,
+			},
+		]),
+		FinancialMessagesModule,
+	],
 	controllers: [AppController],
 	providers: [AppService],
 })
