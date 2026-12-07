@@ -34,8 +34,8 @@ import { RouterModule } from '@nestjs/core';
 		RouterModule.register([
 			{
 				path: 'financial-messages',
-				module: FinancialMessagesModule
-			}
+				module: FinancialMessagesModule,
+			},
 		]),
 		FinancialMessagesModule,
 	],
