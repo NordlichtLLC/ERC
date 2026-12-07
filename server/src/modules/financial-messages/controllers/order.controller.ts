@@ -30,7 +30,7 @@ export class FinancialMessagesOrderController {
 		const returnData = {
 			...(needsStatusCode !== false && { statusCode: 200 }),
 			...(needsMeta !== false && { meta: { newObject: meta.container } }),
-			context: meta.context
+			context: meta.context,
 		};
 
 		return returnData;
@@ -44,11 +44,14 @@ export class FinancialMessagesOrderController {
 		const { needsStatusCode, executerId } = dtoBody;
 		const { messageId, status } = dtoParams;
 
-		let meta: OrderTypes.OrderSetStatusServiceMetaDto
+		let meta: OrderTypes.OrderSetStatusServiceMetaDto;
 
 		switch (status) {
 			case OrderTypes.OrderStatus.SENT:
-				meta = await this.FinancialMessagesOrderService.setStatusSent({ messageId, executerId });
+				meta = await this.FinancialMessagesOrderService.setStatusSent({
+					messageId,
+					executerId,
+				});
 				break;
 			case OrderTypes.OrderStatus.IN_PROCESS:
 				meta = await this.FinancialMessagesOrderService.setStatusInProcess({
@@ -57,10 +60,16 @@ export class FinancialMessagesOrderController {
 				});
 				break;
 			case OrderTypes.OrderStatus.REFUSE:
-				meta = await this.FinancialMessagesOrderService.setStatusRefuse({ messageId, executerId });
+				meta = await this.FinancialMessagesOrderService.setStatusRefuse({
+					messageId,
+					executerId,
+				});
 				break;
 			case OrderTypes.OrderStatus.CANCEL:
-				meta = await this.FinancialMessagesOrderService.setStatusCancel({ messageId, executerId });
+				meta = await this.FinancialMessagesOrderService.setStatusCancel({
+					messageId,
+					executerId,
+				});
 				break;
 			case OrderTypes.OrderStatus.EXECUTED:
 				meta = await this.FinancialMessagesOrderService.setStatusExecuted({
@@ -78,7 +87,7 @@ export class FinancialMessagesOrderController {
 
 		const returnData = {
 			...(needsStatusCode !== false && { statusCode: 200 }),
-			context: meta.context
+			context: meta.context,
 		};
 
 		return returnData;
@@ -94,7 +103,8 @@ export class FinancialMessagesOrderController {
 
 		const parsedExecuterId = Number(executerId);
 
-		if (!parsedExecuterId) throw new HttpException('Executer ID undefined', HttpStatus.BAD_REQUEST);
+		if (!parsedExecuterId)
+			throw new HttpException('Executer ID undefined', HttpStatus.BAD_REQUEST);
 		// Переделать под нормальную работу сессий
 
 		if (typeof parsedExecuterId !== 'number')
@@ -108,7 +118,7 @@ export class FinancialMessagesOrderController {
 		const returnData = {
 			...(dtoQuery.needsStatusCode !== false && { statusCode: 200 }),
 			container: meta.container,
-			context: meta.context
+			context: meta.context,
 		};
 
 		return returnData;
@@ -144,7 +154,7 @@ export class FinancialMessagesOrderController {
 		const returnData = {
 			...(needsStatusCode !== false && { statusCode: 200 }),
 			container: meta.container,
-			context: meta.context
+			context: meta.context,
 		};
 
 		return returnData;
