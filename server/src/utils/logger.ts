@@ -5,8 +5,8 @@ export const logger = pino({
 		target: 'pino-pretty',
 		options: {
 			ignore: '',
-      colorize: true,
-      translateTime: 'yyyy-mm-dd HH:MM:ss.l',
+			colorize: true,
+			translateTime: 'yyyy-mm-dd HH:MM:ss.l',
 		},
 	},
 });

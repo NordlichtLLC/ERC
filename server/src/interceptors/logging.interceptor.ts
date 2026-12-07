@@ -7,13 +7,10 @@ function getMetaContext(data: unknown): string | undefined {
 	if (
 		typeof data === 'object' &&
 		data !== null &&
-		'meta' in data &&
-		typeof data.meta === 'object' &&
-		data.meta !== null &&
-		'context' in data.meta &&
-		typeof data.meta.context === 'string'
+		'context' in data &&
+		typeof data.context === 'string'
 	) {
-		return data.meta.context;
+		return data.context;
 	}
 
 	return undefined;
