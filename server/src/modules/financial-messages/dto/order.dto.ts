@@ -12,7 +12,7 @@ import {
 	IsIn,
 } from 'class-validator';
 import * as OrderType from '../types/order.types.ts';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 
 export class OrderCreateControllerDto {
 	@IsInt({ message: 'Branch ID must be a number' })
@@ -71,7 +71,11 @@ export class OrderGetOneControllerParamDto {
 }
 export class OrderGetOneControllerQueryDto {
 	@IsOptional()
-	@Type(() => Boolean)
+	@Transform(({ value }: { value: unknown }) => {
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		return value;
+	})
 	@IsBoolean({ message: 'needsStatusCode must be a boolean or null' })
 	declare readonly needsStatusCode: boolean | null;
 }
@@ -87,7 +91,11 @@ export class OrderGetAllControllerParamDto {
 }
 export class OrderGetAllControllerQueryDto {
 	@IsOptional()
-	@Type(() => Boolean)
+	@Transform(({ value }: { value: unknown }) => {
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		return value;
+	})
 	@IsBoolean({ message: 'needsStatusCode must be a boolean or null' })
 	declare readonly needsStatusCode: boolean | null;
 

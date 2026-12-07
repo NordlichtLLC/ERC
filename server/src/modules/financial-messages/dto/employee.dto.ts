@@ -12,7 +12,7 @@ import {
 	IsIn,
 } from 'class-validator';
 import * as EmployeeType from '../types/employee.types.ts';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 
 export class EmployeeCreateControllerDto {
 	@IsInt({ message: 'Branch ID must be a number' })
@@ -71,7 +71,11 @@ export class EmployeeGetOneControllerParamDto {
 }
 export class EmployeeGetOneControllerQueryDto {
 	@IsOptional()
-	@Type(() => Boolean)
+	@Transform(({ value }: { value: unknown }) => {
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		return value;
+	})
 	@IsBoolean({ message: 'needsStatusCode must be a boolean or null' })
 	declare readonly needsStatusCode: boolean | null;
 }
@@ -87,7 +91,11 @@ export class EmployeeGetAllControllerParamDto {
 }
 export class EmployeeGetAllControllerQueryDto {
 	@IsOptional()
-	@Type(() => Boolean)
+	@Transform(({ value }: { value: unknown }) => {
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		return value;
+	})
 	@IsBoolean({ message: 'needsStatusCode must be a boolean or null' })
 	declare readonly needsStatusCode: boolean | null;
 
