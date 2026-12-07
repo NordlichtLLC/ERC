@@ -13,6 +13,9 @@ export enum OrderStatus {
 	CANCEL = 'cancel',
 }
 
+export type OrderGetAllServiceBy = 'org' | 'branch';
+export type OrderGetOneServiceBy = 'id';
+
 export interface OrderCreationAttrs {
 	organizationId: number;
 	branchId: number;
@@ -34,9 +37,69 @@ export interface OrderCreateServiceParamsDto {
 }
 export interface OrderCreateServiceMetaDto {
 	context: string;
-	newMessageObject: Order;
+	container: Order;
 }
+
+export interface OrderSetStatusServiceParamsDto {
+	messageId: number;
+	executerId: number;
+	force?: boolean;
+}
+export interface OrderSetStatusServiceMetaDto {
+	context: string;
+}
+
+export interface OrderGetAllServiceParamsDto {
+	by?: OrderGetAllServiceBy;
+	subjectId: number;
+	limit: number;
+	offset: number;
+	force?: boolean;
+	executerId: number;
+	moreAbout?: {
+		organization?: boolean;
+		branch?: boolean;
+		senderEmployee?: boolean;
+	};
+}
+export interface OrderGetAllServiceMetaDto {
+	context: string;
+	container: Order[];
+}
+
+export interface OrderGetOneServiceParamsDto {
+	by?: OrderGetOneServiceBy;
+	subjectId: number;
+	executerId: number;
+	moreAbout?: {
+		organization?: boolean;
+		branch?: boolean;
+		senderEmployee?: boolean;
+	};
+}
+export interface OrderGetOneServiceMetaDto {
+	context: string;
+	container: Order;
+}
+
 export interface OrderCreateControllerResponseDto {
 	statusCode?: number;
-	meta?: OrderCreateServiceMetaDto;
+	context: string;
+	meta?: {
+		newObject: Order;
+	};
+}
+export interface OrderSetStatusControllerResponseDto {
+	statusCode?: number;
+	context: string;
+}
+export interface OrderGetAllControllerResponseDto {
+	statusCode?: number;
+	context: string;
+	container: Order[];
+}
+export interface OrderGetOneControllerResponseDto {
+	statusCode?: number;
+	context: string;
+	container: Order;
 }
