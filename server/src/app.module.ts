@@ -5,6 +5,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { resolve } from 'path';
 import { FinancialMessagesModule } from './modules/financial-messages/financial-messages.module.ts';
+import { RouterModule } from '@nestjs/core';
 
 @Module({
 	imports: [
@@ -30,6 +31,12 @@ import { FinancialMessagesModule } from './modules/financial-messages/financial-
 				synchronize: true,
 			}),
 		}),
+		RouterModule.register([
+			{
+				path: 'financial-messages',
+				module: FinancialMessagesModule
+			}
+		]),
 		FinancialMessagesModule,
 	],
 	controllers: [AppController],
