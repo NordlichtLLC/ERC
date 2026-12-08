@@ -209,7 +209,7 @@ export class FinancialMessagesEmployeeService {
 				break;
 			default: {
 				throw new HttpException(
-					`Unhandled by method in service`,
+					`Unhandled method in service`,
 					HttpStatus.INTERNAL_SERVER_ERROR,
 				);
 			}
@@ -237,7 +237,7 @@ export class FinancialMessagesEmployeeService {
 				break;
 			default: {
 				throw new HttpException(
-					`Unhandled by method in service`,
+					`Unhandled method in service`,
 					HttpStatus.INTERNAL_SERVER_ERROR,
 				);
 			}
