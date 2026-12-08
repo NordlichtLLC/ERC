@@ -6,6 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { resolve } from 'path';
 import { FinancialMessagesModule } from './modules/financial-messages/financial-messages.module.ts';
 import { RouterModule } from '@nestjs/core';
+import { RedisModule } from './common/redis/redis.module.ts';
+import { MailModule } from './common/mail/mail.module.ts';
 
 @Module({
 	imports: [
@@ -38,6 +40,8 @@ import { RouterModule } from '@nestjs/core';
 			},
 		]),
 		FinancialMessagesModule,
+		RedisModule,
+		MailModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],
