@@ -36,12 +36,12 @@ export interface AccountCreationAttrs {
 
 export type AccountRegisterServiceParamsDto =
 	| {
-			emailConfirmId: number;
+			emailConfirmId: string;
 			force: true;
 			emailConfirmToken?: string;
 	  }
 	| {
-			emailConfirmId: number;
+			emailConfirmId: string;
 			force?: false;
 			emailConfirmToken: string;
 	  };
@@ -163,4 +163,8 @@ export interface AccountGetOneControllerResponseDto {
 	statusCode?: number;
 	context: string;
 	container: AccountGetData;
+}
+export interface AccountNewEmailConfirmControllerResponseDto {
+	statusCode?: number;
+	context: string;
 }

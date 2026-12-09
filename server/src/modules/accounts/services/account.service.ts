@@ -57,6 +57,13 @@ export class AccountsService {
 				throw new HttpException('Invalid email confirm token', HttpStatus.UNAUTHORIZED);
 		}
 
+		const result = await this.RedisService.getClient().del(`email-confirmation:${dto.emailConfirmId}`);
+		if(!result) 
+			throw new HttpException(
+				'Email confirmation undefined or expired. Please try again.',
+				HttpStatus.BAD_REQUEST,
+			);
+
 		const newAccount = await this.AccountsRepository.create(instance.accountData);
 
 		return {
@@ -70,6 +77,9 @@ export class AccountsService {
 	): Promise<AccountTypes.AccountNewConfirmServiceMetaDto> {
 		let confirmationConflict: string | null;
 		let newId: string;
+
+		const foundAccountConflict = await this.AccountsRepository.getAll({ email: dto.accountData.email });
+		if(foundAccountConflict.length > 0) throw new HttpException('Account with the same email already exist', HttpStatus.CONFLICT);
 
 		const hashedPassword = await bcrypt.hash(dto.accountData.password, 12);
 

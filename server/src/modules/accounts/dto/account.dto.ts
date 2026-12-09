@@ -37,7 +37,7 @@ export class EmailChangingAccountDataDto {
 }
 
 export class EmailConfirmationRedisDto {
-	@IsInt()
+	@IsString()
 	declare readonly id: string;
 
 	@IsString()
@@ -72,19 +72,29 @@ export class EmailChangingRedisDto {
 }
 
 export class AccountRegisterControllerDto {
-	@IsInt()
-	declare readonly emailConfirmId: number;
+	@IsString()
+	declare readonly emailConfirmId: string;
 
 	@IsString()
 	declare readonly emailConfirmToken: string;
 
 	@IsOptional()
 	@IsBoolean()
-	declare readonly needsStatusCode?: boolean;
+	declare readonly statusCode?: boolean;
 
 	@IsOptional()
 	@IsBoolean()
-	declare readonly needsMeta?: boolean;
+	declare readonly meta?: boolean;
+}
+
+export class AccountNewEmailConfirmDto {
+	@ValidateNested()
+	@Type(() => EmailConfirmationAccountDataDto)
+	declare readonly accountData: EmailConfirmationAccountDataDto;
+
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
 }
 
 export class AccountGetOneControllerParamDto {
@@ -103,5 +113,5 @@ export class AccountGetOneControllerQueryDto {
 		return value;
 	})
 	@IsBoolean()
-	declare readonly needsStatusCode?: boolean;
+	declare readonly statusCode?: boolean;
 }

@@ -8,6 +8,7 @@ import { FinancialMessagesModule } from './modules/financial-messages/financial-
 import { RouterModule } from '@nestjs/core';
 import { RedisModule } from './common/redis/redis.module.ts';
 import { MailModule } from './common/mail/mail.module.ts';
+import { AccountModule } from './modules/accounts/account.module.ts';
 
 @Module({
 	imports: [
@@ -40,6 +41,7 @@ import { MailModule } from './common/mail/mail.module.ts';
 			},
 		]),
 		FinancialMessagesModule,
+		AccountModule,
 		RedisModule,
 		MailModule,
 	],
