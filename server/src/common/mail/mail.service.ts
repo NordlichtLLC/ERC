@@ -18,7 +18,7 @@ export class MailService {
 		});
 
 		return transporter.sendMail({
-			from: this.configService.getOrThrow<string>('SMTP_FROM'),
+			from: this.configService.getOrThrow<string>('MAIL_SMTP_FROM'),
 			to,
 			subject,
 			html,

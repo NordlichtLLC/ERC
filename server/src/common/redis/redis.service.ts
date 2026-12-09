@@ -5,23 +5,23 @@ import type { Redis as RedisClient } from 'ioredis';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
-	private readonly env = process.env;
+    private readonly client: RedisClient;
 
-	private readonly client: RedisClient;
+    constructor(configService: ConfigService) {
+        const password = configService.getOrThrow<string>('DB_REDIS_PASSWORD');
 
-	constructor(configService: ConfigService) {
-		this.client = new Redis(
-			configService.getOrThrow<string>(
-				`redis://:${this.env.DB_REDIS_PASSWORD}@localhost:6379`,
-			),
-		);
-	}
+        this.client = new Redis({
+            host: 'localhost',
+            port: 6379,
+            password,
+        });
+    }
 
-	getClient(): RedisClient {
-		return this.client;
-	}
+    getClient(): RedisClient {
+        return this.client;
+    }
 
-	async onModuleDestroy(): Promise<void> {
-		await this.client.quit();
-	}
+    async onModuleDestroy(): Promise<void> {
+        await this.client.quit();
+    }
 }
