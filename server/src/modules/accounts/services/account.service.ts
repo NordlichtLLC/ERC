@@ -144,7 +144,20 @@ export class AccountsService {
 
 		return {
 			context: `Account ${dto.subjectId} has been retrieved by user with id ${dto.executerId}`,
-			container: foundAccount,
+			container: { 
+				email: foundAccount.email,
+				name: foundAccount.name,
+				birthDate: foundAccount.birthDate,
+				type: foundAccount.type,
+				
+				...(dto.hiddenInfo?.password && {
+					password: foundAccount.password,
+				}),
+
+				...(dto.hiddenInfo?.isBlocked && {
+					isBlocked: foundAccount.isBlocked,
+        }),
+			},
 		};
 	}
 

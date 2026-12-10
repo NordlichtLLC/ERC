@@ -168,3 +168,7 @@ export interface AccountNewEmailConfirmControllerResponseDto {
 	statusCode?: number;
 	context: string;
 }
+export interface AccountDeleteControllerResponseDto {
+	statusCode?: number;
+	context: string;
+}

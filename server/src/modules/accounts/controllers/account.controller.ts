@@ -65,17 +65,17 @@ export class AccountController {
 		@Query() queryParam: DTO.AccountGetOneControllerQueryDto,
 		@Req() req: Request,
 	): Promise<AccountTypes.AccountGetOneControllerResponseDto> {
-		const executerId = req.cookies.executerId;
+		const executerId = Number(req.cookies.executerId);
 		const { infoType, subjectId } = dtoParam;
 
 		let hiddenInfo: { password: boolean; isBlocked: boolean };
 
 		switch (infoType) {
 			case AccountTypes.InfoType.PUBLIC:
-				hiddenInfo = { password: true, isBlocked: true };
+				hiddenInfo = { password: false, isBlocked: false };
 				break;
 			case AccountTypes.InfoType.PRIVATE:
-				hiddenInfo = { password: false, isBlocked: false };
+				hiddenInfo = { password: true, isBlocked: true };
 				break;
 			case AccountTypes.InfoType.FULL:
 				hiddenInfo = { password: true, isBlocked: false };

@@ -101,11 +101,27 @@ export class AccountGetOneControllerParamDto {
 	@IsEnum(AccountTypes.InfoType)
 	declare readonly infoType: AccountTypes.InfoType;
 
+	@Type(() => Number)
 	@IsInt()
 	declare readonly subjectId: number;
 }
-
 export class AccountGetOneControllerQueryDto {
+	@IsOptional()
+	@Transform(({ value }: { value: unknown }) => {
+		if (value === 'true') return true;
+		if (value === 'false') return false;
+		return value;
+	})
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+}
+
+export class AccountDeleteControllerParamDto {
+	@Type(() => Number)
+	@IsInt()
+	declare readonly subjectId: number;
+}
+export class AccountDeleteControllerQueryDto {
 	@IsOptional()
 	@Transform(({ value }: { value: unknown }) => {
 		if (value === 'true') return true;
