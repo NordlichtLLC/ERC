@@ -17,6 +17,11 @@ export enum InfoType {
 	ADMIN = 'admin',
 }
 
+export interface AccountControllerResponse {
+	statusCode?: number;
+	context: string;
+}
+
 export interface AccountGetData {
 	email: string;
 	name: string;
@@ -110,7 +115,7 @@ export type AccountSetPasswordServiceParamsDto =
 			force: true;
 	  }
 	| {
-			changingPasswordId: number;
+			changingPasswordId: string;
 			changingPasswordToken: string;
 			newPassword: string;
 			force?: false;
@@ -129,12 +134,12 @@ export interface AccountChangeEmailServiceMetaDto {
 
 export type AccountConfirmEmailChangeServiceParamsDto =
 	| {
-			emailChangeId: number;
+			emailChangeId: string;
 			force: true;
 			emailChangeToken?: string;
 	  }
 	| {
-			emailChangeId: number;
+			emailChangeId: string;
 			force?: false;
 			emailChangeToken: string;
 	  };
@@ -152,23 +157,26 @@ export interface AccountSetInfoServiceMetaDto {
 	context: string;
 }
 
-export interface AccountRegisterControllerResponseDto {
-	statusCode?: number;
-	context: string;
+
+
+
+// Reponse
+
+export interface AccountRegisterControllerResponseDto extends AccountControllerResponse {
 	meta?: {
 		newObject: Account;
 	};
 }
-export interface AccountGetOneControllerResponseDto {
-	statusCode?: number;
-	context: string;
+export interface AccountGetOneControllerResponseDto extends AccountControllerResponse {
 	container: AccountGetData;
 }
-export interface AccountNewEmailConfirmControllerResponseDto {
-	statusCode?: number;
-	context: string;
-}
-export interface AccountDeleteControllerResponseDto {
-	statusCode?: number;
-	context: string;
-}
+export interface AccountNewEmailConfirmControllerResponseDto extends AccountControllerResponse {}
+export interface AccountDeleteControllerResponseDto extends AccountControllerResponse {}
+export interface AccountBlockControllerResponseDto extends AccountControllerResponse {}
+export interface AccountUnBlockControllerResponseDto extends AccountControllerResponse {}
+export interface AccountNewPasswordControllerResponseDto extends AccountControllerResponse {}
+export interface AccountSetNewPasswordControllerReponseDto extends AccountControllerResponse {}
+export interface AccountChangePasswordControllerReponseDto extends AccountControllerResponse {}
+export interface AccountNewEmailControllerReponseDto extends AccountControllerResponse {}
+export interface AccountSetNewEmailControllerReponseDto extends AccountControllerResponse {}
+export interface AccountSetInfoControllerResponseDto extends AccountControllerResponse {}

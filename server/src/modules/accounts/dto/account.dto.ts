@@ -7,6 +7,7 @@ import {
 	IsEnum,
 	IsOptional,
 	IsBoolean,
+	IsDefined,
 } from 'class-validator';
 import * as AccountTypes from '../types/account.types.ts';
 import { Transform, Type } from 'class-transformer';
@@ -43,13 +44,14 @@ export class EmailConfirmationRedisDto {
 	@IsString()
 	declare readonly token: string;
 
+	@IsDefined({ message: 'Account data is required' })
 	@ValidateNested()
 	@Type(() => EmailConfirmationAccountDataDto)
 	declare readonly accountData: EmailConfirmationAccountDataDto;
 }
 
 export class PasswordChangingRedisDto {
-	@IsInt()
+	@IsString()
 	declare readonly id: string;
 
 	@IsString()
@@ -60,7 +62,7 @@ export class PasswordChangingRedisDto {
 }
 
 export class EmailChangingRedisDto {
-	@IsInt()
+	@IsString()
 	declare readonly id: string;
 
 	@IsString()
@@ -88,7 +90,8 @@ export class AccountRegisterControllerDto {
 }
 
 export class AccountNewEmailConfirmDto {
-	@ValidateNested()
+	@IsDefined({ message: 'Account data is required' })
+	@ValidateNested({ message: 'Invalid account credentials' })
 	@Type(() => EmailConfirmationAccountDataDto)
 	declare readonly accountData: EmailConfirmationAccountDataDto;
 
@@ -121,13 +124,126 @@ export class AccountDeleteControllerParamDto {
 	@IsInt()
 	declare readonly subjectId: number;
 }
-export class AccountDeleteControllerQueryDto {
+export class AccountDeleteControllerDto {
 	@IsOptional()
-	@Transform(({ value }: { value: unknown }) => {
-		if (value === 'true') return true;
-		if (value === 'false') return false;
-		return value;
-	})
 	@IsBoolean()
 	declare readonly statusCode?: boolean;
+
+	@IsInt()
+	declare readonly executerId: number;
+}
+
+export class AccountBlockControllerParamDto {
+	@Type(() => Number)
+	@IsInt()
+	declare readonly subjectId: number;
+}
+export class AccountBlockControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsOptional()
+	@IsString()
+	declare readonly reason?: string;
+
+	@IsInt()
+	declare readonly executerId: number;
+}
+
+export class AccountUnBlockControllerParamDto {
+	@Type(() => Number)
+	@IsInt()
+	declare readonly subjectId: number;
+}
+export class AccountUnBlockControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsOptional()
+	@IsString()
+	declare readonly reason?: string;
+
+	@IsInt()
+	declare readonly executerId: number;
+}
+
+export class AccountNewPasswordControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsInt()
+	declare readonly accountId: number;
+}
+
+export class AccountSetNewPasswordControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsString()
+	declare readonly newPassword: string;
+	
+	@IsString()
+	declare readonly changingPasswordId: string;
+	
+	@IsString()
+	declare readonly changingPasswordToken: string;
+}
+
+export class AccountChangePasswordControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsString()
+	declare readonly newPassword: string;
+	
+	@IsInt()
+	declare readonly accountId: number;
+}
+
+export class AccountNewEmailControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsString()
+	@IsEmail()
+	declare readonly newEmail: string;
+	
+	@IsInt()
+	declare readonly accountId: number;
+}
+
+export class AccountSetNewEmailControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsString()
+	declare readonly emailChangeId: string;
+
+	@IsString()
+	declare readonly emailChangeToken: string;
+}
+
+export class AccountSetInfoControllerDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode?: boolean;
+
+	@IsInt()
+	declare readonly accountId: number; 
+	
+	@IsEnum(AccountTypes.AccountType)
+	declare readonly accountType: AccountTypes.AccountType;
+
+	@IsDateString()
+	declare readonly birthDate: string; 
+
+	@IsString()
+	declare readonly name: string;
 }
