@@ -38,6 +38,10 @@ export class AccountsRepository {
 		return await this.AccountModel.findByPk(id);
 	}
 
+	async getByEmail(email: string) {
+		return await this.AccountModel.findOne({ where: { email } })
+	}
+
 	async deleteByInstance(accountInstance: Account) {
 		await accountInstance.destroy();
 	}
