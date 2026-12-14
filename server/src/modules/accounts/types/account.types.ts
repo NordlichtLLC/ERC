@@ -37,6 +37,8 @@ export interface AccountCreationAttrs {
 	password: string;
 	birthDate: string;
 	type: AccountType;
+	id?: number;
+	isBlocked?: boolean;
 }
 
 export type AccountRegisterServiceParamsDto =
@@ -157,26 +159,23 @@ export interface AccountSetInfoServiceMetaDto {
 	context: string;
 }
 
-
-
-
 // Reponse
 
-export interface AccountRegisterControllerResponseDto extends AccountControllerResponse {
+export type AccountRegisterControllerResponseDto = AccountControllerResponse & {
 	meta?: {
 		newObject: Account;
 	};
-}
-export interface AccountGetOneControllerResponseDto extends AccountControllerResponse {
+};
+export type AccountGetOneControllerResponseDto = AccountControllerResponse & {
 	container: AccountGetData;
-}
-export interface AccountNewEmailConfirmControllerResponseDto extends AccountControllerResponse {}
-export interface AccountDeleteControllerResponseDto extends AccountControllerResponse {}
-export interface AccountBlockControllerResponseDto extends AccountControllerResponse {}
-export interface AccountUnBlockControllerResponseDto extends AccountControllerResponse {}
-export interface AccountNewPasswordControllerResponseDto extends AccountControllerResponse {}
-export interface AccountSetNewPasswordControllerReponseDto extends AccountControllerResponse {}
-export interface AccountChangePasswordControllerReponseDto extends AccountControllerResponse {}
-export interface AccountNewEmailControllerReponseDto extends AccountControllerResponse {}
-export interface AccountSetNewEmailControllerReponseDto extends AccountControllerResponse {}
-export interface AccountSetInfoControllerResponseDto extends AccountControllerResponse {}
+};
+export type AccountNewEmailConfirmControllerResponseDto = AccountControllerResponse;
+export type AccountDeleteControllerResponseDto = AccountControllerResponse;
+export type AccountBlockControllerResponseDto = AccountControllerResponse;
+export type AccountUnBlockControllerResponseDto = AccountControllerResponse;
+export type AccountNewPasswordControllerResponseDto = AccountControllerResponse;
+export type AccountSetNewPasswordControllerResponseDto = AccountControllerResponse;
+export type AccountChangePasswordControllerResponseDto = AccountControllerResponse;
+export type AccountNewEmailControllerResponseDto = AccountControllerResponse;
+export type AccountSetNewEmailControllerResponseDto = AccountControllerResponse;
+export type AccountSetInfoControllerResponseDto = AccountControllerResponse;
