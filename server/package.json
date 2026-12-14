@@ -38,6 +38,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "ioredis": "^6.1.1",
+    "jest-mock-extended": "^4.0.2",
     "mysql2": "^3.26.1",
     "nodemailer": "^10.6.3",
     "pino": "^10.4.0",
