@@ -34,6 +34,9 @@ export default tseslint.config(
       '**/*.spec.ts',
       '**/*.e2e-spec.ts',
     ],
+    rules: {
+			'@typescript-eslint/unbound-method': 'off',
+		},
     languageOptions: {
       globals: {
         ...globals.jest,
