@@ -39,7 +39,7 @@ export class AccountsRepository {
 	}
 
 	async getByEmail(email: string) {
-		return await this.AccountModel.findOne({ where: { email } })
+		return await this.AccountModel.findOne({ where: { email } });
 	}
 
 	async deleteByInstance(accountInstance: Account) {

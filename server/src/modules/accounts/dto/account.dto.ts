@@ -185,10 +185,10 @@ export class AccountSetNewPasswordControllerDto {
 
 	@IsString()
 	declare readonly newPassword: string;
-	
+
 	@IsString()
 	declare readonly changingPasswordId: string;
-	
+
 	@IsString()
 	declare readonly changingPasswordToken: string;
 }
@@ -200,7 +200,7 @@ export class AccountChangePasswordControllerDto {
 
 	@IsString()
 	declare readonly newPassword: string;
-	
+
 	@IsInt()
 	declare readonly accountId: number;
 }
@@ -213,7 +213,7 @@ export class AccountNewEmailControllerDto {
 	@IsString()
 	@IsEmail()
 	declare readonly newEmail: string;
-	
+
 	@IsInt()
 	declare readonly accountId: number;
 }
@@ -236,13 +236,13 @@ export class AccountSetInfoControllerDto {
 	declare readonly statusCode?: boolean;
 
 	@IsInt()
-	declare readonly accountId: number; 
-	
+	declare readonly accountId: number;
+
 	@IsEnum(AccountTypes.AccountType)
 	declare readonly accountType: AccountTypes.AccountType;
 
 	@IsDateString()
-	declare readonly birthDate: string; 
+	declare readonly birthDate: string;
 
 	@IsString()
 	declare readonly name: string;

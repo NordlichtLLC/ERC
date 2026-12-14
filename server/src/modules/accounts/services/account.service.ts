@@ -51,24 +51,27 @@ export class AccountsService {
 			const result =
 				storedHash.length === inputHash.length && timingSafeEqual(storedHash, inputHash);
 
-			if (!result)
-				throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
+			if (!result) throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
 		}
 
 		const result = await this.RedisService.getClient().del(dto.emailConfirmId);
-		if(!result) 
+		if (!result)
 			throw new HttpException(
 				'Email confirmation undefined or expired. Please try again.',
 				HttpStatus.BAD_REQUEST,
 			);
 
-		const accountConflict = await this.AccountsRepository.getByEmail(instance.accountData.email);
-		if(accountConflict) throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT)
-
-		const keys = await this.RedisService.findByKeys(RedisKeyType.EMAIL_CONFIRM, instance.accountData.email);
-		const results = await Promise.all(
-			keys.map(key => this.RedisService.getClient().del(key)),
+		const accountConflict = await this.AccountsRepository.getByEmail(
+			instance.accountData.email,
 		);
+		if (accountConflict)
+			throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT);
+
+		const keys = await this.RedisService.findByKeys(
+			RedisKeyType.EMAIL_CONFIRM,
+			instance.accountData.email,
+		);
+		const results = await Promise.all(keys.map(key => this.RedisService.getClient().del(key)));
 
 		if (results.some(result => result === 0)) {
 			throw new HttpException(
@@ -92,7 +95,8 @@ export class AccountsService {
 		let newId: string;
 
 		const accountConflict = await this.AccountsRepository.getByEmail(dto.accountData.email);
-		if(accountConflict) throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT)
+		if (accountConflict)
+			throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT);
 
 		const hashedPassword = await bcrypt.hash(dto.accountData.password, 12);
 
@@ -105,8 +109,8 @@ export class AccountsService {
 
 		const token = randomBytes(32).toString('hex');
 		const hashedToken = createHash('sha256').update(token).digest('hex');
-		
-		const readyId = `${RedisKeyType.EMAIL_CONFIRM.valueOf()}:${dto.accountData.email}:${newId}` 
+
+		const readyId = `${RedisKeyType.EMAIL_CONFIRM.valueOf()}:${dto.accountData.email}:${newId}`;
 
 		const loadData: DTO.EmailConfirmationRedisDto = {
 			id: readyId,
@@ -119,12 +123,7 @@ export class AccountsService {
 		const jsonLoadData = JSON.stringify(loadData);
 		const minutesTTL = 30;
 
-		await this.RedisService.getClient().set(
-			readyId,
-			jsonLoadData,
-			'EX',
-			minutesTTL * 60,
-		);
+		await this.RedisService.getClient().set(readyId, jsonLoadData, 'EX', minutesTTL * 60);
 
 		const link = linkGenerator('client', `email-confirm/${readyId}/${token}`);
 
@@ -159,19 +158,19 @@ export class AccountsService {
 
 		return {
 			context: `Account ${dto.subjectId} has been retrieved by user with id ${dto.executerId}`,
-			container: { 
+			container: {
 				email: foundAccount.email,
 				name: foundAccount.name,
 				birthDate: foundAccount.birthDate,
 				type: foundAccount.type,
-				
+
 				...(dto.hiddenInfo?.password && {
 					password: foundAccount.password,
 				}),
 
 				...(dto.hiddenInfo?.isBlocked && {
 					isBlocked: foundAccount.isBlocked,
-        		}),
+				}),
 			},
 		};
 	}
@@ -200,7 +199,7 @@ export class AccountsService {
 		});
 
 		return {
-			context: `Accunt ${dto.accountId} has been ${dto.blockStatus ? 'blocked' : 'unblocked'} by user with id ${dto.executerId}${dto.reason ? `. Reason: ${dto.reason}` : ''}`,
+			context: `Account ${dto.accountId} has been ${dto.blockStatus ? 'blocked' : 'unblocked'} by user with id ${dto.executerId}${dto.reason ? `. Reason: ${dto.reason}` : ''}`,
 		};
 	}
 
@@ -223,7 +222,7 @@ export class AccountsService {
 		const token = randomBytes(32).toString('hex');
 		const hashedToken = createHash('sha256').update(token).digest('hex');
 
-		const readyId = `${RedisKeyType.PASSWORD_CHANGING.valueOf()}:${dto.accountId}:${newId}`
+		const readyId = `${RedisKeyType.PASSWORD_CHANGING.valueOf()}:${dto.accountId}:${newId}`;
 
 		const loadData: DTO.PasswordChangingRedisDto = {
 			id: readyId,
@@ -233,12 +232,7 @@ export class AccountsService {
 		const jsonLoadData = JSON.stringify(loadData);
 		const minutesTTL = 30;
 
-		await this.RedisService.getClient().set(
-			readyId,
-			jsonLoadData,
-			'EX',
-			minutesTTL * 60,
-		);
+		await this.RedisService.getClient().set(readyId, jsonLoadData, 'EX', minutesTTL * 60);
 
 		const link = linkGenerator('client', `password-change/${readyId}/${token}`);
 
@@ -260,7 +254,9 @@ export class AccountsService {
 			foundAccount = await this.AccountsRepository.getByPk(dto.accountId);
 			if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 		} else {
-			const foundChangingPassword = await this.RedisService.getClient().get(dto.changingPasswordId);
+			const foundChangingPassword = await this.RedisService.getClient().get(
+				dto.changingPasswordId,
+			);
 			if (!foundChangingPassword)
 				throw new HttpException(
 					'Changing password session undefined',
@@ -278,7 +274,9 @@ export class AccountsService {
 					HttpStatus.INTERNAL_SERVER_ERROR,
 				);
 
-			foundAccount = await this.AccountsRepository.getByPk(resultValidation.instance.accountId);
+			foundAccount = await this.AccountsRepository.getByPk(
+				resultValidation.instance.accountId,
+			);
 			if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
 			const inputHash = createHash('sha256').update(dto.changingPasswordToken).digest();
@@ -290,7 +288,10 @@ export class AccountsService {
 			if (!resultPasswordCompare)
 				throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
 
-			const keys = await this.RedisService.findByKeys(RedisKeyType.PASSWORD_CHANGING, resultValidation.instance.accountId);
+			const keys = await this.RedisService.findByKeys(
+				RedisKeyType.PASSWORD_CHANGING,
+				resultValidation.instance.accountId,
+			);
 			const results = await Promise.all(
 				keys.map(key => this.RedisService.getClient().del(key)),
 			);
@@ -317,7 +318,8 @@ export class AccountsService {
 		let newId: string;
 
 		const accountConflict = await this.AccountsRepository.getByEmail(dto.newEmail);
-		if(accountConflict) throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT)
+		if (accountConflict)
+			throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT);
 
 		const foundAccount = await this.AccountsRepository.getByPk(dto.accountId);
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
@@ -345,12 +347,7 @@ export class AccountsService {
 		const jsonLoadData = JSON.stringify(loadData);
 		const minutesTTL = 30;
 
-		await this.RedisService.getClient().set(
-			readyId,
-			jsonLoadData,
-			'EX',
-			minutesTTL * 60,
-		);
+		await this.RedisService.getClient().set(readyId, jsonLoadData, 'EX', minutesTTL * 60);
 
 		const link = linkGenerator('client', `email-change/${readyId}/${token}`);
 
@@ -383,8 +380,11 @@ export class AccountsService {
 			throw new HttpException('Invalid changing data', HttpStatus.INTERNAL_SERVER_ERROR);
 		const instance = validationData.instance;
 
-		const accountConflict = await this.AccountsRepository.getByEmail(instance.accountData.newEmail);
-		if(accountConflict) throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT)
+		const accountConflict = await this.AccountsRepository.getByEmail(
+			instance.accountData.newEmail,
+		);
+		if (accountConflict)
+			throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT);
 
 		if (!dto.force) {
 			const inputHash = createHash('sha256').update(dto.emailChangeToken).digest();
@@ -393,17 +393,17 @@ export class AccountsService {
 			const result =
 				storedHash.length === inputHash.length && timingSafeEqual(storedHash, inputHash);
 
-			if (!result)
-				throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
+			if (!result) throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
 		}
 
 		const foundAccount = await this.AccountsRepository.getByPk(instance.accountData.id);
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
-		const keys = await this.RedisService.findByKeys(RedisKeyType.EMAIL_CHANGING, instance.accountData.id);
-		const results = await Promise.all(
-			keys.map(key => this.RedisService.getClient().del(key)),
+		const keys = await this.RedisService.findByKeys(
+			RedisKeyType.EMAIL_CHANGING,
+			instance.accountData.id,
 		);
+		const results = await Promise.all(keys.map(key => this.RedisService.getClient().del(key)));
 
 		if (results.some(result => result === 0)) {
 			throw new HttpException(

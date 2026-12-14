@@ -1,21 +1,18 @@
 /**
  * Фабрика сборки данных для возврата
- * 
+ *
  * Чтобы добавить новое опциональное поле, нужно выполнить следующее:
  * 1) Добавить поле в PackFlags с теми же типами, что и другие поля
  * 2) Добавить поле в ConditionalField, как это выполнено в PackedResponse с statusCode, container и meta
  * 3) В методе упаковки идентично добавить логику поля
- * 
+ *
  * Само использование pack:
  * В контроллере вместо возврата обычного объекта, нужно упаковать данные, делается это методом ReturnDataFactory.pack
  * Первым аргументом указываются все данные, что может возвращать эндпоинт (context и statusCode обязательны)
  * Вторым аргументом указывается объект с теми же ключами, но с булевым значением
  * false - не возвращает данные с этого ключа клиенту, true/undefined/null - возвращает
- * 
+ *
  */
-
-
-
 
 type PackFlags = {
 	statusCode?: boolean | undefined;
@@ -42,9 +39,7 @@ type PackedResponse<
 	('container' extends keyof T
 		? ConditionalField<'container', T['container'], F['container']>
 		: EmptyObject) &
-	('meta' extends keyof T 
-		? ConditionalField<'meta', T['meta'], F['meta']>
-        : EmptyObject);
+	('meta' extends keyof T ? ConditionalField<'meta', T['meta'], F['meta']> : EmptyObject);
 
 export class ReturnDataFactory {
 	static pack<
