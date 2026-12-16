@@ -1,6 +1,7 @@
 import { mock } from 'jest-mock-extended';
 import * as Types from '../modules/accounts/types/account.types.ts';
 import type { Account } from '../modules/accounts/models/account.model.ts';
+import type { UUID } from 'node:crypto';
 
 class TestData implements Types.AccountCreationAttrs {
 	id: number;
@@ -92,7 +93,9 @@ class AccountTests {
 		return { ...object };
 	}
 
-	UUIDFactory(uuid: string[]): string[] {
+	
+
+	UUIDFactory(uuid: UUID[]): UUID[] {
 		return uuid;
 	}
 

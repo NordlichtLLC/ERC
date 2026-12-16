@@ -9,6 +9,7 @@ import { Account } from '../models/account.model.ts';
 import { MailService } from '../../../common/mail/mail.service.ts';
 import { linkGenerator } from '../../../utils/linkGenerator.ts';
 import bcrypt from 'bcrypt';
+import { cryptoWrapper } from '../../../utils/cryptoWrapper.ts';
 
 @Injectable()
 export class AccountsService {
@@ -325,14 +326,14 @@ export class AccountsService {
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
 		do {
-			newId = randomUUID();
+			newId = cryptoWrapper.getUUID();
 			confirmationConflict = await this.RedisService.getClient().get(
 				`${RedisKeyType.EMAIL_CHANGING.valueOf()}:${dto.accountId}:${newId}`,
 			);
 		} while (confirmationConflict !== null);
 
-		const token = randomBytes(32).toString('hex');
-		const hashedToken = createHash('sha256').update(token).digest('hex');
+		const token = cryptoWrapper.getToken();
+		const hashedToken = cryptoWrapper.getHashedToken(token);		
 
 		const readyId = `${RedisKeyType.EMAIL_CHANGING.valueOf()}:${dto.accountId}:${newId}`;
 

@@ -1,25 +1,30 @@
+// Basic return - context
+
+
 import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
-import { AccountsService } from '../services/account.service.ts';
 import { AccountsRepository } from '../repositories/account.repository.ts';
 import { RedisService, Type as RedisKeyType } from '../../../common/redis/redis.service.ts';
 import { MailService } from '../../../common/mail/mail.service.ts';
 import * as AccountTypes from '../types/account.types.ts';
+import * as DTO from '../dto/account.dto.ts'
 import { mock } from 'jest-mock-extended';
 import { TestUtils } from '../../../utils/testUtils.ts';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { Redis } from 'ioredis';
 
-// Basic return - context
+import { AccountsService } from '../services/account.service.ts';
+import { cryptoWrapper } from '../../../utils/cryptoWrapper.ts';
 
 const mockAccountRepository = jest.mocked(mock<AccountsRepository>());
+// const mockRandomUUID = mockFn<typeof RandomUUID.get>();
 const mockMailService = jest.mocked(mock<MailService>());
-const mockRedisClient = mock<Redis>();
+const mockRedisClient = jest.mocked(mock<Redis>());
 
-const mockRedisService = mock<RedisService>({
+const mockRedisService = jest.mocked(mock<RedisService>({
     getClient: () => mockRedisClient,
-});
+}));
 
 // const mockRedisKeyType = jest.mocked(mock<RedisKeyType>());
 
@@ -28,6 +33,10 @@ describe('AccountsService', () => {
 	let module: TestingModule;
 
 	beforeEach(async () => {
+        process.env.CLIENT_HOST = 'localhost';
+        process.env.CLIENT_PORT = '5173';
+        process.env.CLIENT_PROTOCOL = 'http';
+
 		module = await Test.createTestingModule({
 			providers: [
 				AccountsService,
@@ -310,32 +319,74 @@ describe('AccountsService', () => {
         })
     })
 
-    // describe('changeEmail', () => {
-    //     const dto: AccountTypes.AccountChangeEmailServiceParamsDto = TestUtils.accountTests.DTOFactory({
-    //         accountId: 1,
-    //         newEmail: 'newexample@gmail.com'
-    //     }) 
+    describe('changeEmail', () => {
+        const dto: AccountTypes.AccountChangeEmailServiceParamsDto = TestUtils.accountTests.DTOFactory({
+            accountId: 1,
+            newEmail: 'newexample@gmail.com'
+        }) 
 
-    //     const uuid = TestUtils.accountTests.UUIDFactory(['uuid-1', 'uuid-2', 'uuid-3'])
-    //     const readyId = 'TestId'
+        const uuid = TestUtils.accountTests.UUIDFactory([
+            '1-uuid-uuid-uuid-uuid', 
+            '2-uuid-uuid-uuid-uuid', 
+            '3-uuid-uuid-uuid-uuid'
+        ])
+        const minutesTTL = 30;
+        const token = 'TestToken'
 
-    //     it('should return basic return', async () => {
-    //         const conflictAccount = TestUtils.accountTests.dataFactory({ email: dto.newEmail });
-    //         const conflictAccountMocked = conflictAccount.toMock();
+        const readyId = `${RedisKeyType.EMAIL_CHANGING}:${dto.accountId}:${uuid[uuid.length-1]}`
 
-    //         const initAccount = TestUtils.accountTests.dataFactory({ id: dto.accountId });
-    //         const updatedAccountMocked = initAccount.updateData({ email: dto.newEmail }).toMock();
+        const commonLoadData = {
+            id: readyId,
+            accountData: {
+                id: dto.accountId,
+                newEmail: dto.newEmail,
+            },
+        };
 
-    //         mockAccountRepository.getByEmail.mockResolvedValueOnce(conflictAccountMocked);
-    //         mockAccountRepository.getByPk.mockResolvedValueOnce(updatedAccountMocked)
-    //         mockRedisClient.get
-    //             .mockResolvedValueOnce('occupied')
-    //             .mockResolvedValueOnce('occupied')
-    //             .mockResolvedValueOnce(null);
+        const mailTitle = 'Email change'
+
+        it('should return basic return and send mail', async () => {
+            const initAccount = TestUtils.accountTests.dataFactory({ id: dto.accountId });
+            const initAccountMocked = initAccount.toMock();
+
+            mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
+            mockAccountRepository.getByPk.mockResolvedValueOnce(initAccountMocked);
+
+            jest.spyOn(cryptoWrapper, 'getUUID')
+                .mockReturnValueOnce(uuid[0]!)
+                .mockReturnValueOnce(uuid[1]!)
+                .mockReturnValueOnce(uuid[2]!);
+
+            jest.spyOn(cryptoWrapper, 'getToken').mockReturnValueOnce(token);
+
+            mockRedisClient.get
+                .mockResolvedValueOnce('occupied')
+                .mockResolvedValueOnce('occupied')
+                .mockResolvedValueOnce(null);
             
-    //         const result = await service.changeEmail(dto);
+            const result = await service.changeEmail(dto);
 
-    //         expect
-    //     })
-    // })
+            expect(mockRedisClient.get).toHaveBeenCalledTimes(uuid.length);
+            expect(mockRedisClient.get).toHaveBeenLastCalledWith(readyId);
+
+            const loadData: DTO.EmailChangingRedisDto = {
+                id: commonLoadData.id,
+                token: cryptoWrapper.getHashedToken(token),
+                accountData: commonLoadData.accountData
+            }
+            const jsonLoadData = JSON.stringify(loadData);
+
+            expect(mockRedisClient.set as jest.Mock).toHaveBeenCalledWith(readyId, jsonLoadData, 'EX', minutesTTL * 60);
+
+            expect(mockMailService.sendMail).toHaveBeenCalledWith(
+                dto.newEmail,
+                mailTitle,
+                `Click this link to change the email: http://localhost:5173/email-change/${readyId}/${token}`
+            )
+
+            expect(result).toEqual({
+                context: `Change email session has been created with id ${readyId}`
+            })
+        })
+    })
 });
