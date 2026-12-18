@@ -9,7 +9,7 @@ import { Account } from '../models/account.model.ts';
 import { MailService } from '../../../common/mail/mail.service.ts';
 import { linkGenerator } from '../../../utils/linkGenerator.ts';
 import bcrypt from 'bcrypt';
-import { cryptoWrapper } from '../../../utils/cryptoWrapper.ts';
+import { CryptoWrapperService } from '../../../common/cryptoWrapper/cryptoWrapper.service.ts';
 
 @Injectable()
 export class AccountsService {
@@ -17,6 +17,7 @@ export class AccountsService {
 		private readonly AccountsRepository: AccountsRepository,
 		private readonly RedisService: RedisService,
 		private readonly MailService: MailService,
+		private readonly CryptoWrapper: CryptoWrapperService
 	) {}
 
 	async register(
@@ -214,14 +215,14 @@ export class AccountsService {
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
 		do {
-			newId = randomUUID();
+			newId = this.CryptoWrapper.getUUID();
 			changingConflict = await this.RedisService.getClient().get(
 				`${RedisKeyType.PASSWORD_CHANGING.valueOf()}:${dto.accountId}:${newId}`,
 			);
 		} while (changingConflict !== null);
 
-		const token = randomBytes(32).toString('hex');
-		const hashedToken = createHash('sha256').update(token).digest('hex');
+		const token = this.CryptoWrapper.getToken();
+		const hashedToken = this.CryptoWrapper.getHashedToken(token);
 
 		const readyId = `${RedisKeyType.PASSWORD_CHANGING.valueOf()}:${dto.accountId}:${newId}`;
 
@@ -280,11 +281,7 @@ export class AccountsService {
 			);
 			if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
-			const inputHash = createHash('sha256').update(dto.changingPasswordToken).digest();
-			const storedHash = Buffer.from(resultValidation.instance.token, 'hex');
-
-			const resultPasswordCompare =
-				storedHash.length === inputHash.length && timingSafeEqual(storedHash, inputHash);
+			const resultPasswordCompare = this.CryptoWrapper.compareToken(resultValidation.instance.token, dto.changingPasswordToken);
 
 			if (!resultPasswordCompare)
 				throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
@@ -326,14 +323,14 @@ export class AccountsService {
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
 		do {
-			newId = cryptoWrapper.getUUID();
+			newId = this.CryptoWrapper.getUUID();
 			confirmationConflict = await this.RedisService.getClient().get(
 				`${RedisKeyType.EMAIL_CHANGING.valueOf()}:${dto.accountId}:${newId}`,
 			);
 		} while (confirmationConflict !== null);
 
-		const token = cryptoWrapper.getToken();
-		const hashedToken = cryptoWrapper.getHashedToken(token);		
+		const token = this.CryptoWrapper.getToken();
+		const hashedToken = this.CryptoWrapper.getHashedToken(token);		
 
 		const readyId = `${RedisKeyType.EMAIL_CHANGING.valueOf()}:${dto.accountId}:${newId}`;
 
@@ -388,12 +385,7 @@ export class AccountsService {
 			throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT);
 
 		if (!dto.force) {
-			const inputHash = createHash('sha256').update(dto.emailChangeToken).digest();
-			const storedHash = Buffer.from(instance.token, 'hex');
-
-			const result =
-				storedHash.length === inputHash.length && timingSafeEqual(storedHash, inputHash);
-
+			const result = this.CryptoWrapper.compareToken(instance.token, dto.emailChangeToken);
 			if (!result) throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
 		}
 

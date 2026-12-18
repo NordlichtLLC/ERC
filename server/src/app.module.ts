@@ -9,6 +9,7 @@ import { RouterModule } from '@nestjs/core';
 import { RedisModule } from './common/redis/redis.module.ts';
 import { MailModule } from './common/mail/mail.module.ts';
 import { AccountModule } from './modules/accounts/account.module.ts';
+import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module.ts';
 
 @Module({
 	imports: [
@@ -44,6 +45,7 @@ import { AccountModule } from './modules/accounts/account.module.ts';
 		AccountModule,
 		RedisModule,
 		MailModule,
+		CryptoWrapperModule
 	],
 	controllers: [AppController],
 	providers: [AppService],

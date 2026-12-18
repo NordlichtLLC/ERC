@@ -1,19 +1,21 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { Injectable } from '@nestjs/common';
 
-export class cryptoWrapper {
-    static getUUID() {
+@Injectable()
+export class CryptoWrapperService {
+    getUUID() {
         return randomUUID();
     }
 
-    static getToken() {
+    getToken() {
         return randomBytes(32).toString('hex');
     }
 
-    static getHashedToken(token: string) {
+    getHashedToken(token: string) {
         return createHash('sha256').update(token).digest('hex');
     }
 
-    static compareToken(hash: string, input: string): boolean {
+    compareToken(hash: string, input: string): boolean {
         const inputHash = createHash('sha256').update(input).digest();
         const storedHash = Buffer.from(hash, 'hex');
 
