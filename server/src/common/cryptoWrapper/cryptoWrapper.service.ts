@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import bcrypt from 'bcrypt'
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -20,5 +21,13 @@ export class CryptoWrapperService {
         const storedHash = Buffer.from(hash, 'hex');
 
         return storedHash.length === inputHash.length && timingSafeEqual(storedHash, inputHash);
+    }
+
+    getBcryptHash(value: string, saltCount: number) {
+        return bcrypt.hash(value, saltCount);
+    }
+
+    compareBcryptHash(hash: string, input: string)  {
+        return bcrypt.compare(input, hash); 
     }
 }
