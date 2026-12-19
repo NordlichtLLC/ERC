@@ -10,7 +10,7 @@ import { MailService } from '../../../common/mail/mail.service.ts';
 import * as AccountTypes from '../types/account.types.ts';
 import * as DTO from '../dto/account.dto.ts'
 import { mock } from 'jest-mock-extended';
-import { TestUtils } from '../../../utils/testUtils.ts';
+import { TestData, TestUtils } from '../../../utils/testUtils.ts';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { Redis } from 'ioredis';
 
@@ -466,12 +466,16 @@ describe('AccountsService', () => {
             expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(RedisData.accountData.newEmail);
             
             if(!dto.force)
-                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(hashedToken, dto.emailChangeToken);
+                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.emailChangeToken);
 
             expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(RedisData.accountData.id);
             expect(mockRedisService.findByKeys).toHaveBeenCalledWith(RedisKeyType.EMAIL_CHANGING, RedisData.accountData.id);
 
             expect(mockRedisClient.del).toHaveBeenCalledTimes(conflictKeys.length);
+
+            expect(mockRedisClient.del.mock.calls).toEqual(
+                conflictKeys.map(key => [key]),
+            );
             
             expect(mockAccountRepository.updateByInstance).toHaveBeenCalledWith(initAccountMocked, {
                 email: RedisData.accountData.newEmail
@@ -560,7 +564,7 @@ describe('AccountsService', () => {
             expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(RedisData.accountData.newEmail);
             
             if(!dto.force)
-                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(hashedToken, dto.emailChangeToken);
+                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.emailChangeToken);
 
             expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(RedisData.accountData.id);
 
@@ -649,101 +653,418 @@ describe('AccountsService', () => {
         })
     })
 
-    // ---
+    describe('setPassword', () => {
+        type ForceInfoCase = {
+			force: true,
+            accountId: number
+		} | {
+            force?: false,
+            changingPasswordId: string,
+            changingPasswordToken: string
+        };
 
-    // describe('setPassword', () => {
-    //     type ForceInfoCase = {
-	// 		force: true,
-    //         accountId: number
-	// 	} | {
-    //         force?: false,
-    //         changingPasswordId: string,
-    //         changingPasswordToken: string
-    //     };
+        const commonInfo = {
+            newPassword: 'New Password',
+        } as const;
 
-    //     const token = 'TestToken';
-    //     const badToken = 'BadToken';
+        const token = 'TestToken';
+        const badToken = 'BadToken';
 
-    //     const forceInfoCases: ForceInfoCase[] = [
-    //         { force: true, accountId: 1 },
-    //         { force: false, changingPasswordId: 'password-changing:1:1', changingPasswordToken: token }
-    //     ];
+        const conflictKeys = ['password-changing:1:1', 'password-changing:1:2', 'password-changing:1:3'];
 
-    //     const commonInfo = {
-    //         newPassword: 'New Password',
-    //     } as const;
+        const hashedNewPassword = 'Hashed Password';
+        const saltRounds = 12;
 
-    //     const dtoGenerate = (forceInfoCase: ForceInfoCase): AccountTypes.AccountSetPasswordServiceParamsDto => {
-    //         return {
-    //             ...commonInfo,
-    //             ...forceInfoCase
-    //         }
-    //     };
+        const unforcedDto = {
+            changingPasswordId: 'password-changing:1:1',
+            changingPasswordToken: token,
+            false: false
+        } as const;
 
-    //     const badTokenDto: AccountTypes.AccountSetPasswordServiceParamsDto = {
-    //         ...commonInfo,
-    //         force: false,
-    //         changingPasswordToken: badToken,
-    //         changingPasswordId: 'password-changing:1:1'
-    //     }
+        const badTokenDto: AccountTypes.AccountSetPasswordServiceParamsDto = {
+            ...commonInfo,
+            force: false,
+            changingPasswordToken: badToken,
+            changingPasswordId: 'password-changing:1:1'
+        }
 
-    //     const hashedToken = cryptoWrapper.getHashedToken(token);
+        const forceInfoCases: ForceInfoCase[] = [
+            { force: true, accountId: 1 },
+            { ...unforcedDto }
+        ];
 
-    //     const RedisData: DTO.PasswordChangingRedisDto = {
-    //         accountId: 1,
-    //         id: 'password-changing:1:1',
-    //         token: hashedToken
-    //     };
+        const dtoGenerate = (forceInfoCase: ForceInfoCase): AccountTypes.AccountSetPasswordServiceParamsDto => {
+            return {
+                ...commonInfo,
+                ...forceInfoCase
+            }
+        };
 
-    //     const jsonRedisData = JSON.stringify(RedisData);
+        const hashedToken = CryptoWrapper.getHashedToken(token);
 
-    //     const conflictKeys = ['password-changing:1:1', 'password-changing:1:2', 'password-changing:1:3'];
+        const RedisData: DTO.PasswordChangingRedisDto = {
+            accountId: 1,
+            id: 'password-changing:1:1',
+            token: hashedToken
+        };
 
-    //     it.each(forceInfoCases)('should return basic return', async (forceInfoCase) => {
-    //         const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
-
-    //         const initAccount = TestUtils.accountTests.dataFactory({ id: RedisData.accountId });
-    //         const initAccountMocked = initAccount.toMock();
-
-    //         if(dto.force) {
-    //             mockAccountRepository.getByPk.mockResolvedValueOnce(initAccountMocked);
-    //         } else {
-    //             mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
-    //             mockAccountRepository.getByPk.mockResolvedValueOnce(initAccountMocked);
-
-    //             jest.spyOn(cryptoWrapper, 'compareToken').mockReturnValueOnce(true);
-    //         }
+        const jsonRedisData = JSON.stringify(RedisData);
 
 
+        it.each(forceInfoCases)('should return basic return', async (forceInfoCase) => {
+            const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+            let initAccount: TestData
+
+            if(dto.force) {
+                initAccount = TestUtils.accountTests.dataFactory({ id: dto.accountId });
+                mockAccountRepository.getByPk.mockResolvedValueOnce(initAccount.toMock());
+            } else {
+                initAccount = TestUtils.accountTests.dataFactory({ id: RedisData.accountId });
+
+                mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
+                mockAccountRepository.getByPk.mockResolvedValueOnce(initAccount.toMock());
+                mockCryptoWrapper.compareToken.mockReturnValueOnce(true);
+                mockRedisService.findByKeys.mockResolvedValue(conflictKeys);
+            }
+
+            mockCryptoWrapper.getBcryptHash.mockResolvedValue(hashedNewPassword);
+
+
+            const result = await service.setPassword(dto);
             
+            if(dto.force) 
+                expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+            else {
+                expect(mockRedisClient.get).toHaveBeenCalledWith(dto.changingPasswordId);
+                expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(RedisData.accountId);
+                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.changingPasswordToken);
+                expect(mockRedisService.findByKeys).toHaveBeenCalledWith(RedisKeyType.PASSWORD_CHANGING, RedisData.accountId);
+                expect(mockRedisClient.del).toHaveBeenCalledTimes(conflictKeys.length);
 
-            
-    //         mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
+                expect(mockRedisClient.del.mock.calls).toEqual(
+                    conflictKeys.map(key => [key]),
+                );
+            }
 
-    //         if(!dto.force)
-    //             jest.spyOn(cryptoWrapper, 'compareToken').mockReturnValueOnce(true);
+            expect(mockCryptoWrapper.getBcryptHash).toHaveBeenCalledWith(dto.newPassword, saltRounds);
+            expect(mockAccountRepository.updateByInstance).toHaveBeenCalledWith(initAccount.toMock(), { password: hashedNewPassword });
+            
+            expect(result).toEqual({ context: 'Account with id 1 has changed its password' })
+        });
 
-    //         mockAccountRepository.getByPk.mockResolvedValueOnce(initAccountMocked);
-    //         mockRedisService.findByKeys.mockResolvedValue(conflictKeys);
-            
-    //         const result = await service.confirmEmailChanging(dto);
-            
-    //         expect(mockRedisClient.get).toHaveBeenCalledWith(dto.emailChangeId);
-    //         expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(RedisData.accountData.newEmail);
-            
-    //         if(!dto.force)
-    //             expect(cryptoWrapper.compareToken).toHaveBeenCalledWith(hashedToken, dto.emailChangeToken);
 
-    //         expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(RedisData.accountData.id);
-    //         expect(mockRedisService.findByKeys).toHaveBeenCalledWith(RedisKeyType.EMAIL_CHANGING, RedisData.accountData.id);
+        it.each(forceInfoCases)('should return not found exception: Account undefined', async (forceInfoCases) => {
+            const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCases));
 
-    //         expect(mockRedisClient.del).toHaveBeenCalledTimes(conflictKeys.length);
+            if(dto.force)
+                mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+            else {
+                mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
+                mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+            }
+
+            await expect(service.setPassword(dto)).rejects.toThrow(new HttpException('Account undefined', HttpStatus.NOT_FOUND));
+
+            if(dto.force)
+                expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+            else {
+                expect(mockRedisClient.get).toHaveBeenCalledWith(dto.changingPasswordId);
+                expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(RedisData.accountId);
+            }
+
+            expect(mockCryptoWrapper.compareToken).not.toHaveBeenCalled();
+            expect(mockRedisService.findByKeys).not.toHaveBeenCalled();
+            expect(mockRedisClient.del).not.toHaveBeenCalled();
+            expect(mockCryptoWrapper.getBcryptHash).not.toHaveBeenCalled();
+            expect(mockAccountRepository.updateByInstance).not.toHaveBeenCalled();
+        })
+
+
+        it('should return not found exception: Changing password session undefined', async () => {
+            const dto = TestUtils.accountTests.DTOFactory({ ...commonInfo, ...unforcedDto });
+
+            mockRedisClient.get.mockResolvedValueOnce(null);
+
+            await expect(service.setPassword(dto)).rejects.toThrow(new HttpException('Changing password session undefined', HttpStatus.NOT_FOUND));
+
+            expect(mockRedisClient.get).toHaveBeenCalledWith(dto.changingPasswordId);
+
+            expect(mockAccountRepository.getByPk).not.toHaveBeenCalled();
+            expect(mockCryptoWrapper.compareToken).not.toHaveBeenCalled();
+            expect(mockRedisService.findByKeys).not.toHaveBeenCalled();
+            expect(mockRedisClient.del).not.toHaveBeenCalled();
+            expect(mockCryptoWrapper.getBcryptHash).not.toHaveBeenCalled();
+            expect(mockAccountRepository.updateByInstance).not.toHaveBeenCalled();
+        })
+
+
+        it('should return unauthorized exception: Invalid token', async () => {
+            const dto = TestUtils.accountTests.DTOFactory(badTokenDto);
+            const initAccount = TestUtils.accountTests.dataFactory({ id: RedisData.accountId });
+
+            mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
+            mockAccountRepository.getByPk.mockResolvedValueOnce(initAccount.toMock());
+            mockCryptoWrapper.compareToken.mockReturnValueOnce(false);
+
+            await expect(service.setPassword(dto)).rejects.toThrow(new HttpException('Invalid token', HttpStatus.UNAUTHORIZED));
+
+            expect(mockRedisClient.get).toHaveBeenCalledWith(dto.changingPasswordId);
+            expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(RedisData.accountId);
+            expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.changingPasswordToken);
+
+            expect(mockRedisService.findByKeys).not.toHaveBeenCalled();
+            expect(mockRedisClient.del).not.toHaveBeenCalled();
+            expect(mockCryptoWrapper.getBcryptHash).not.toHaveBeenCalled();
+            expect(mockAccountRepository.updateByInstance).not.toHaveBeenCalled();
+        })
+    })
+
+    describe('registerEmailConfirm', () => {
+        const dto: AccountTypes.AccountNewConfirmServiceParamsDto = TestUtils.accountTests.DTOFactory({
+            accountData: {
+                birthDate: '2008-04-02',
+                email: 'test@example.com',
+                name: 'Test User',
+                password: 'password123',
+                type: AccountTypes.AccountType.CUSTOMER,
+            }
+        });
+
+        const hashedPassword = 'hashedPassword';
+
+        const uuid = TestUtils.accountTests.UUIDFactory([
+            '1-uuid-uuid-uuid-uuid', 
+            '2-uuid-uuid-uuid-uuid', 
+            '3-uuid-uuid-uuid-uuid'
+        ])
+        const minutesTTL = 30;
+        const saltRounds = 12;
+        const token = 'TestToken'
+        const hashedToken = CryptoWrapper.getHashedToken(token)
+
+        const readyId = `${RedisKeyType.EMAIL_CONFIRM}:${dto.accountData.email}:${uuid[uuid.length-1]}`
+
+        const mailTitle = 'Email confirm'
+
+        it('should return basic return', async () => {
+            mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
+            mockCryptoWrapper.getBcryptHash.mockResolvedValueOnce(hashedPassword);
             
-    //         expect(mockAccountRepository.updateByInstance).toHaveBeenCalledWith(initAccountMocked, {
-    //             email: RedisData.accountData.newEmail
-    //         });
+            mockCryptoWrapper.getUUID
+                .mockReturnValueOnce(uuid[0]!)
+                .mockReturnValueOnce(uuid[1]!)
+                .mockReturnValueOnce(uuid[2]!);
+
+            mockRedisClient.get
+                .mockResolvedValueOnce('occupied')
+                .mockResolvedValueOnce('occupied')
+                .mockResolvedValueOnce(null);
+
+            mockCryptoWrapper.getToken.mockReturnValueOnce(token);
+            mockCryptoWrapper.getHashedToken.mockReturnValueOnce(hashedToken);
+
+            const loadData: DTO.EmailConfirmationRedisDto = {
+                id: readyId,
+                token: hashedToken,
+                accountData: {
+                    ...dto.accountData,
+                    password: hashedPassword,
+                },
+            };
+            const jsonLoadData = JSON.stringify(loadData);
+
+            const result = await service.registerEmailConfirm(dto);
+
+            expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(dto.accountData.email);
+            expect(mockCryptoWrapper.getBcryptHash).toHaveBeenCalledWith(dto.accountData.password, saltRounds);
+
+            expect(mockRedisClient.get).toHaveBeenCalledTimes(uuid.length);
+            expect(mockRedisClient.get).toHaveBeenLastCalledWith(readyId);
+
+            expect(mockCryptoWrapper.getToken).toHaveBeenCalled();
+            expect(mockCryptoWrapper.getHashedToken).toHaveBeenCalledWith(token);
+
+            expect(mockRedisClient.set as jest.Mock).toHaveBeenCalledWith(readyId, jsonLoadData, 'EX', minutesTTL * 60);
+
+            expect(mockMailService.sendMail).toHaveBeenCalledWith(
+                dto.accountData.email,
+                mailTitle,
+                `Click this link to confirm the email: http://localhost:5173/email-confirm/${readyId}/${token}`
+            )
+
+            expect(result).toEqual({
+                context: `New email confirm has been created with id ${readyId}`
+            })
+        })
+
+
+        it('should return conflict exception: Account with same email already exist', async () => {
+            const conflictAccount = TestUtils.accountTests.dataFactory({ email: dto.accountData.email });
+            const conflictAccountMocked = conflictAccount.toMock();
+
+            mockAccountRepository.getByEmail.mockResolvedValueOnce(conflictAccountMocked);
+
+            await expect(service.registerEmailConfirm(dto)).rejects.toThrow(new HttpException('Account with same email already exist', HttpStatus.CONFLICT));
+
+            expect(mockCryptoWrapper.getBcryptHash).not.toHaveBeenCalled();
+            expect(mockRedisClient.get).not.toHaveBeenCalled();
+            expect(mockCryptoWrapper.getToken).not.toHaveBeenCalled();
+            expect(mockCryptoWrapper.getHashedToken).not.toHaveBeenCalled();
+            expect(mockRedisClient.set as jest.Mock).not.toHaveBeenCalled();
+            expect(mockMailService.sendMail).not.toHaveBeenCalled();
+        })
+    });
+
+    describe('register', () => {
+        type ForceInfoCase = {
+            force: boolean
+        };
+
+        const token = 'TestToken';
+        const badToken = 'BadToken';
+
+        const conflictKeys = ['email-confirmation:1:1', 'email-confirmation:1:2', 'email-confirmation:1:3'];
+
+        const hashedNewPassword = 'Hashed Password';
+
+        const commonInfo = {
+            emailConfirmId: 'email-confirmation:1:1',
+            emailConfirmToken: token,
+        }
+
+        const badCommonInfo = {
+            emailConfirmId: 'email-confirmation:1:1',
+            emailConfirmToken: badToken,
+            force: false
+        }
+
+        const forceInfoCases: ForceInfoCase[] = [
+            { force: true },
+            { force: false }
+        ];
+
+        const dtoGenerate = (forceInfoCase: ForceInfoCase): AccountTypes.AccountRegisterServiceParamsDto => {
+            return {
+                ...commonInfo,
+                ...forceInfoCase
+            }
+        };
+
+        const hashedToken = CryptoWrapper.getHashedToken(token);
+
+        const RedisData: DTO.EmailConfirmationRedisDto = {
+            accountData: {
+                birthDate: '2008-04-02',
+                email: 'test@example.com',
+                name: 'Test User',
+                password: hashedNewPassword,
+                type: AccountTypes.AccountType.CUSTOMER,
+            },
+            id: 'email-confirmation:1:1',
+            token: hashedToken
+        };
+
+        const jsonRedisData = JSON.stringify(RedisData);
+
+        it.each(forceInfoCases)('should return basic return', async (forceInfoCase) => {
+            const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+
+            const newAccount = TestUtils.accountTests.dataFactory({ ...RedisData.accountData });
+            const newAccountMocked = newAccount.toMock();
+
+            mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
             
-    //         expect(result).toEqual({ context: 'Account with ID 1 has changed its email' })
-    //     });
-    // })
+            if(dto.force)
+                mockCryptoWrapper.compareToken.mockReturnValueOnce(true);
+
+            mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
+            mockRedisService.findByKeys.mockResolvedValue(conflictKeys);
+            mockAccountRepository.create.mockResolvedValueOnce(newAccountMocked);
+
+            const result = await service.register(dto);
+
+            expect(mockRedisClient.get).toHaveBeenCalledWith(dto.emailConfirmId);
+            
+            if(!dto.force)
+                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.emailConfirmToken);
+
+            expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(RedisData.accountData.email);
+            expect(mockRedisService.findByKeys).toHaveBeenCalledWith(RedisKeyType.EMAIL_CONFIRM, RedisData.accountData.email);
+            expect(mockRedisClient.del).toHaveBeenCalledTimes(conflictKeys.length);
+
+            expect(mockRedisClient.del.mock.calls).toEqual(
+                conflictKeys.map(key => [key]),
+            );
+
+            expect(mockAccountRepository.create).toHaveBeenCalledWith(RedisData.accountData);
+
+            expect(result).toEqual({ 
+                context: `New account has been registered with ID ${newAccountMocked.id}`,
+			    container: newAccountMocked,
+            });
+        });
+
+
+        it.each(forceInfoCases)('should return bad request exception: Email confirmation undefined or expired', async (forceInfoCase) => {
+            const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+
+            mockRedisClient.get.mockResolvedValueOnce(null);
+
+            await expect(service.register(dto)).rejects.toThrow(new HttpException('Email confirmation undefined or expired', HttpStatus.BAD_REQUEST));
+
+            expect(mockRedisClient.get).toHaveBeenCalledWith(dto.emailConfirmId);
+
+            expect(mockCryptoWrapper.compareToken).not.toHaveBeenCalled();
+            expect(mockAccountRepository.getByEmail).not.toHaveBeenCalled();
+            expect(mockRedisService.findByKeys).not.toHaveBeenCalled();
+            expect(mockRedisClient.del).not.toHaveBeenCalled();
+            expect(mockAccountRepository.create).not.toHaveBeenCalled();
+        });
+
+
+        it('should return unauthorized exception: Invalid token', async () => {
+            const dto = TestUtils.accountTests.DTOFactory(badCommonInfo);
+
+            mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
+            mockCryptoWrapper.compareToken.mockReturnValueOnce(false);
+            
+            await expect(service.register(dto)).rejects.toThrow(new HttpException('Invalid token', HttpStatus.UNAUTHORIZED));
+
+            expect(mockRedisClient.get).toHaveBeenCalledWith(dto.emailConfirmId);
+            expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.emailConfirmToken);
+
+            expect(mockAccountRepository.getByEmail).not.toHaveBeenCalled();
+            expect(mockRedisService.findByKeys).not.toHaveBeenCalled();
+            expect(mockRedisClient.del).not.toHaveBeenCalled();
+            expect(mockAccountRepository.create).not.toHaveBeenCalled();
+        })
+
+
+        it.each(forceInfoCases)('should return conflict exception: Account with same email already exist', async (forceInfoCase) => {
+            const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+
+            const conflictAccount = TestUtils.accountTests.dataFactory({ email: RedisData.accountData.email });
+            const conflictAccountMocked = conflictAccount.toMock();
+
+            mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
+
+            if(!dto.force)
+                mockCryptoWrapper.compareToken.mockReturnValueOnce(true);
+
+            mockAccountRepository.getByEmail.mockResolvedValueOnce(conflictAccountMocked);
+
+            await expect(service.register(dto)).rejects.toThrow(new HttpException('Account with same email already exist', HttpStatus.CONFLICT));
+
+            expect(mockRedisClient.get).toHaveBeenCalledWith(dto.emailConfirmId);
+
+            if(!dto.force)
+                expect(mockCryptoWrapper.compareToken).toHaveBeenCalledWith(RedisData.token, dto.emailConfirmToken);
+
+            expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(RedisData.accountData.email);
+
+            expect(mockRedisService.findByKeys).not.toHaveBeenCalled();
+            expect(mockRedisClient.del).not.toHaveBeenCalled();
+            expect(mockAccountRepository.create).not.toHaveBeenCalled();
+        });
+    });
 });
