@@ -4,11 +4,9 @@ import * as AccountTypes from '../types/account.types.ts';
 import * as DTO from '../dto/account.dto.ts';
 import { RedisService, Type as RedisKeyType } from '../../../common/redis/redis.service.ts';
 import { validation } from '../../../utils/validation.ts';
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { Account } from '../models/account.model.ts';
 import { MailService } from '../../../common/mail/mail.service.ts';
 import { linkGenerator } from '../../../utils/linkGenerator.ts';
-import bcrypt from 'bcrypt';
 import { CryptoWrapperService } from '../../../common/cryptoWrapper/cryptoWrapper.service.ts';
 
 @Injectable()
@@ -47,21 +45,9 @@ export class AccountsService {
 		const instance = validationData.instance;
 
 		if (!dto.force) {
-			const inputHash = createHash('sha256').update(dto.emailConfirmToken).digest();
-			const storedHash = Buffer.from(instance.token, 'hex');
-
-			const result =
-				storedHash.length === inputHash.length && timingSafeEqual(storedHash, inputHash);
-
+			const result = this.CryptoWrapper.compareToken(instance.token, dto.emailConfirmToken);
 			if (!result) throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
 		}
-
-		const result = await this.RedisService.getClient().del(dto.emailConfirmId);
-		if (!result)
-			throw new HttpException(
-				'Email confirmation undefined or expired. Please try again.',
-				HttpStatus.BAD_REQUEST,
-			);
 
 		const accountConflict = await this.AccountsRepository.getByEmail(
 			instance.accountData.email,
@@ -100,17 +86,17 @@ export class AccountsService {
 		if (accountConflict)
 			throw new HttpException('Account with same email already exist', HttpStatus.CONFLICT);
 
-		const hashedPassword = await bcrypt.hash(dto.accountData.password, 12);
+		const hashedPassword = await this.CryptoWrapper.getBcryptHash(dto.accountData.password, 12);
 
 		do {
-			newId = randomUUID();
+			newId = this.CryptoWrapper.getUUID();
 			confirmationConflict = await this.RedisService.getClient().get(
 				`${RedisKeyType.EMAIL_CONFIRM.valueOf()}:${dto.accountData.email}:${newId}`,
 			);
 		} while (confirmationConflict !== null);
 
-		const token = randomBytes(32).toString('hex');
-		const hashedToken = createHash('sha256').update(token).digest('hex');
+		const token = this.CryptoWrapper.getToken();
+		const hashedToken = this.CryptoWrapper.getHashedToken(token);
 
 		const readyId = `${RedisKeyType.EMAIL_CONFIRM.valueOf()}:${dto.accountData.email}:${newId}`;
 
@@ -302,7 +288,7 @@ export class AccountsService {
 			}
 		}
 
-		const hashedPassword = await bcrypt.hash(dto.newPassword, 12);
+		const hashedPassword = await this.CryptoWrapper.getBcryptHash(dto.newPassword, 12);
 
 		await this.AccountsRepository.updateByInstance(foundAccount, { password: hashedPassword });
 
