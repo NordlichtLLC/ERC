@@ -3,7 +3,7 @@ import * as Types from '../modules/accounts/types/account.types.ts';
 import type { Account } from '../modules/accounts/models/account.model.ts';
 import type { UUID } from 'node:crypto';
 
-class TestData implements Types.AccountCreationAttrs {
+export class TestData implements Types.AccountCreationAttrs {
 	id: number;
 	birthDate: string;
 	email: string;
