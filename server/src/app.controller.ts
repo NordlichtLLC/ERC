@@ -1,12 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service.ts';
+import { ReturnDataFactory } from './utils/returnDataFactory.ts';
 
 @Controller()
 export class AppController {
-	constructor(private readonly appService: AppService) {}
-
 	@Get()
-	getHello(): string {
-		return this.appService.getHello();
+	getResponse() {
+		const responseData = ReturnDataFactory.pack({ context: 'check status', statusCode: 200 });
+
+		return responseData;
 	}
 }

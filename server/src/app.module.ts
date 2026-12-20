@@ -15,7 +15,7 @@ import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module
 	imports: [
 		ConfigModule.forRoot({
 			isGlobal: true,
-			envFilePath: resolve(process.cwd(), '../.env'),
+			envFilePath: resolve(process.cwd(), process.env.ENV_FILE ?? '.env'),
 		}),
 		SequelizeModule.forRootAsync({
 			inject: [ConfigService],
@@ -45,7 +45,7 @@ import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module
 		AccountModule,
 		RedisModule,
 		MailModule,
-		CryptoWrapperModule
+		CryptoWrapperModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],
