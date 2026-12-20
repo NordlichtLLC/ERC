@@ -15,11 +15,15 @@ export class RedisService implements OnModuleDestroy {
 
 	constructor(configService: ConfigService) {
 		const password = configService.getOrThrow<string>('DB_REDIS_PASSWORD');
+		const port = configService.getOrThrow<string>('DB_REDIS_PORT');
+		const host = configService.getOrThrow<string>('DB_REDIS_HOST');
+		const db = configService.getOrThrow<string>('DB_REDIS_NUM');
 
 		this.client = new Redis({
-			host: 'localhost',
-			port: 6379,
+			host,
+			port: Number(port),
 			password,
+			db: Number(db),
 		});
 	}
 
