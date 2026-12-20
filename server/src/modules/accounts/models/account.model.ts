@@ -3,6 +3,9 @@ import * as AccountTypes from '../types/account.types.ts';
 
 @Table({ tableName: 'accounts' })
 export class Account extends Model<Account, AccountTypes.AccountCreationAttrs> {
+	@Column({ type: DataType.INTEGER, autoIncrement: true, primaryKey: true })
+	declare id: number;
+
 	@Column({ type: DataType.STRING, allowNull: false })
 	declare email: string;
 
