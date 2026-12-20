@@ -101,7 +101,7 @@ export class FinancialMessagesEmployeeController {
 		@Req() req: Request,
 		@Query() dtoQuery: DTO.EmployeeGetOneControllerQueryDto,
 	): Promise<EmployeeTypes.EmployeeGetOneControllerResponseDto> {
-		const executerId = req.cookies.executerId;
+		const executerId: unknown = req.cookies.executerId;
 
 		const parsedExecuterId = Number(executerId);
 
@@ -132,7 +132,7 @@ export class FinancialMessagesEmployeeController {
 		@Query() dtoQuery: DTO.EmployeeGetAllControllerQueryDto,
 		@Req() req: Request,
 	): Promise<EmployeeTypes.EmployeeGetAllControllerResponseDto> {
-		const executerId = req.cookies.executerId;
+		const executerId: unknown = req.cookies.executerId;
 
 		const parsedExecuterId = Number(executerId);
 

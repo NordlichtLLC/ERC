@@ -3,7 +3,7 @@ import { CryptoWrapperService } from './cryptoWrapper.service.ts';
 
 @Global()
 @Module({
-    providers: [CryptoWrapperService],
-    exports: [CryptoWrapperService],
+	providers: [CryptoWrapperService],
+	exports: [CryptoWrapperService],
 })
 export class CryptoWrapperModule {}

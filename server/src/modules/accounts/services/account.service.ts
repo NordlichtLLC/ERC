@@ -15,7 +15,7 @@ export class AccountsService {
 		private readonly AccountsRepository: AccountsRepository,
 		private readonly RedisService: RedisService,
 		private readonly MailService: MailService,
-		private readonly CryptoWrapper: CryptoWrapperService
+		private readonly CryptoWrapper: CryptoWrapperService,
 	) {}
 
 	async register(
@@ -267,7 +267,10 @@ export class AccountsService {
 			);
 			if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
-			const resultPasswordCompare = this.CryptoWrapper.compareToken(resultValidation.instance.token, dto.changingPasswordToken);
+			const resultPasswordCompare = this.CryptoWrapper.compareToken(
+				resultValidation.instance.token,
+				dto.changingPasswordToken,
+			);
 
 			if (!resultPasswordCompare)
 				throw new HttpException('Invalid token', HttpStatus.UNAUTHORIZED);
@@ -316,7 +319,7 @@ export class AccountsService {
 		} while (confirmationConflict !== null);
 
 		const token = this.CryptoWrapper.getToken();
-		const hashedToken = this.CryptoWrapper.getHashedToken(token);		
+		const hashedToken = this.CryptoWrapper.getHashedToken(token);
 
 		const readyId = `${RedisKeyType.EMAIL_CHANGING.valueOf()}:${dto.accountId}:${newId}`;
 

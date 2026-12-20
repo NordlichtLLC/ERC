@@ -99,7 +99,7 @@ export class FinancialMessagesOrderController {
 		@Req() req: Request,
 		@Query() dtoQuery: DTO.OrderGetOneControllerQueryDto,
 	): Promise<OrderTypes.OrderGetOneControllerResponseDto> {
-		const executerId = req.cookies.executerId;
+		const executerId: unknown = req.cookies.executerId;
 
 		const parsedExecuterId = Number(executerId);
 
@@ -130,7 +130,7 @@ export class FinancialMessagesOrderController {
 		@Query() dtoQuery: DTO.OrderGetAllControllerQueryDto,
 		@Req() req: Request,
 	): Promise<OrderTypes.OrderGetAllControllerResponseDto> {
-		const executerId = req.cookies.executerId;
+		const executerId: unknown = req.cookies.executerId;
 
 		const parsedExecuterId = Number(executerId);
 
