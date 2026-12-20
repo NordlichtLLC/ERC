@@ -3,7 +3,7 @@ import * as Types from '../modules/accounts/types/account.types.ts';
 import type { Account } from '../modules/accounts/models/account.model.ts';
 import type { UUID } from 'node:crypto';
 
-export class TestData implements Types.AccountCreationAttrs {
+export class TestAccountData implements Types.AccountCreationAttrs {
 	id: number;
 	birthDate: string;
 	email: string;
@@ -22,8 +22,8 @@ export class TestData implements Types.AccountCreationAttrs {
 		this.isBlocked = data.isBlocked ?? false;
 	}
 
-	updateData(overrides: Partial<Types.AccountCreationAttrs> = {}): TestData {
-		return new TestData({
+	updateData(overrides: Partial<Types.AccountCreationAttrs> = {}): TestAccountData {
+		return new TestAccountData({
 			...this,
 			...overrides,
 		});
@@ -86,14 +86,12 @@ class AccountTests {
 			isBlocked: accountAttrs.isBlocked ?? false,
 		};
 
-		return new TestData(foundAccountAttrs);
+		return new TestAccountData(foundAccountAttrs);
 	}
 
 	DTOFactory<T extends object>(object: T): T {
 		return { ...object };
 	}
-
-	
 
 	UUIDFactory(uuid: UUID[]): UUID[] {
 		return uuid;
@@ -114,6 +112,29 @@ class AccountTests {
 	}
 }
 
+class E2E_AccountTests {
+	private readonly sampleData: Types.AccountCreationAttrs = {
+		birthDate: '2008-04-01',
+		email: 'example@gmail.com',
+		name: 'Test name',
+		password: 'example',
+		type: Types.AccountType.CUSTOMER,
+		isBlocked: false,
+	};
+
+	dataFactory(overrides: Partial<Types.AccountCreationAttrs> = {}) {
+		const accountAttrs: Types.AccountCreationAttrs = {
+			...this.sampleData,
+			...overrides,
+		};
+
+		return accountAttrs;
+	}
+}
+
 export class TestUtils {
 	static readonly accountTests = new AccountTests();
+	static readonly e2e = {
+		accountTests: new E2E_AccountTests(),
+	};
 }
