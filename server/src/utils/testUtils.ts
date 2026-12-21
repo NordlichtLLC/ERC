@@ -1,7 +1,11 @@
 import { mock } from 'jest-mock-extended';
+import { expect, jest } from '@jest/globals';
+import type { SpiedFunction } from 'jest-mock';
 import * as Types from '../modules/accounts/types/account.types.ts';
 import type { Account } from '../modules/accounts/models/account.model.ts';
 import type { UUID } from 'node:crypto';
+import { logger } from './logger.ts';
+import type { pino } from 'pino';
 
 export class TestAccountData implements Types.AccountCreationAttrs {
 	id: number;
@@ -122,6 +126,17 @@ class E2E_AccountTests {
 		isBlocked: false,
 	};
 
+	private loggerInfoSpy
+	private loggerWarnSpy
+	private loggerErrorSpy
+
+	constructor() {
+		this.loggerInfoSpy = this.loggerSpyFactory('info');
+		this.loggerWarnSpy = this.loggerSpyFactory('warn');
+		this.loggerErrorSpy = this.loggerSpyFactory('error');
+	}
+	
+
 	dataFactory(overrides: Partial<Types.AccountCreationAttrs> = {}) {
 		const accountAttrs: Types.AccountCreationAttrs = {
 			...this.sampleData,
@@ -129,6 +144,53 @@ class E2E_AccountTests {
 		};
 
 		return accountAttrs;
+	}
+
+	DTOFactory<T extends object>(object: T): T {
+		return { ...object };
+	}
+
+	UUIDFactory(uuid: UUID[]): UUID[] {
+		return uuid;
+	}
+
+
+
+
+	private loggerSpies: Partial<Record<'info' | 'warn' | 'error', SpiedFunction<pino.LogFn>>> = {};
+
+	private loggerSpyFactory(type: 'info' | 'warn' | 'error'): SpiedFunction<pino.LogFn> {
+		return jest.spyOn(logger, type);
+	}
+
+	private loggerExpectFactory(spy: SpiedFunction<pino.LogFn>, template: { duration: boolean } = { duration: false }) {
+		const usingTemplate = template.duration ? /^[A-Z]+ .* \(\d{3}\) - .* \(\d+ms\)$/ : /^[A-Z]+ .* \(\d{3}\) - .*$/
+
+		expect(spy).toHaveBeenCalledWith(
+			expect.stringMatching(usingTemplate),
+		);
+	}
+
+	public expect = {
+		logger: {
+			info: () => {
+				this.loggerExpectFactory(this.loggerInfoSpy, { duration: true });
+			},
+			warn: () => {
+				this.loggerExpectFactory(this.loggerWarnSpy);
+			},
+			error: () => {
+				this.loggerExpectFactory(this.loggerErrorSpy);
+			}
+		}
+	}
+
+	public clearLoggerSpies() {
+		Object.values(this.loggerSpies).forEach(spy => spy?.mockClear());
+	}
+
+	public restoreLoggerSpies() {
+    	Object.values(this.loggerSpies).forEach(spy => spy?.mockRestore());
 	}
 }
 
