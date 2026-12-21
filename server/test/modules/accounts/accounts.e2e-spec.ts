@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from '@jest/globals';
 import { HttpException, HttpStatus, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { Server } from 'node:http';
@@ -8,17 +8,18 @@ import { TestApp } from '../../helpers/test-app.ts';
 import { TestUtils } from '../../../src/utils/testUtils.ts';
 import { AccountsRepository } from '../../../src/modules/accounts/repositories/account.repository.ts';
 import * as AccountTypes from '../../../src/modules/accounts/types/account.types.ts';
-import { logger } from '../../../src/utils/logger.ts';
+import * as DTO from '../../../src/modules/accounts/dto/account.dto.ts'
+import { TestDatabase } from '../../helpers/database.ts';
+import { RedisService } from '../../../src/common/redis/redis.service.ts';
+import { TestRedis } from '../../helpers/redis.ts';
+import { CryptoWrapperService } from '../../../src/common/cryptoWrapper/cryptoWrapper.service.ts';
 
-const loggerInfoSpy = jest.spyOn(logger, 'info');
-
-// Для тестов с неудачным исходом
-// const loggerErrorSpy = jest.spyOn(logger, 'error');
-// const loggerWarnSpy = jest.spyOn(logger, 'warn');
 
 describe('AccountsController (E2E)', () => {
 	let app: INestApplication<Server> | undefined;
 	let accountsRepository: AccountsRepository;
+	let redisService: RedisService
+	let cryptoWrapper: CryptoWrapperService
 
 	const getApp = (): INestApplication<Server> => {
 		if (!app)
@@ -33,55 +34,64 @@ describe('AccountsController (E2E)', () => {
 		app = await TestApp.start();
 
 		accountsRepository = app.get(AccountsRepository);
+		redisService = app.get(RedisService);
+		cryptoWrapper = app.get(CryptoWrapperService);
 	});
 
-	afterEach(() => {
-		expect(loggerInfoSpy).toHaveBeenCalledWith(
-			expect.stringMatching(/^[A-Z]+ .* \(\d{3}\) - .* \(\d+ms\)$/),
-		);
+	beforeEach(async () => {
+		await TestDatabase.clearAccounts(getApp());
+		await TestRedis.clear(getApp());
+	});
 
-		loggerInfoSpy.mockClear();
+	afterEach(async () => {
+		TestUtils.e2e.accountTests.clearLoggerSpies();
 	});
 
 	afterAll(async () => {
-		loggerInfoSpy.mockRestore();
+		TestUtils.e2e.accountTests.restoreLoggerSpies();
 		await TestApp.stop(getApp());
 	});
 
-	describe('PUT /accounts/info', () => {
-		it('PUT /accounts/info should update account info', async () => {
-			const oldInfo = {
-				accountType: AccountTypes.AccountType.CUSTOMER,
-				birthDate: '2008-04-01',
-				name: 'Test name',
-			};
+	describe('PUT /info', () => {
+		const optionalFieldsCases = [
+			{ statusCode: true },
+			{ statusCode: false },
+		]
 
-			const optionalFields = {
-				statusCode: true,
-			};
+		const oldInfo = {
+			accountType: AccountTypes.AccountType.CUSTOMER,
+			birthDate: '2008-04-01',
+			name: 'Test name',
+		};
 
+		const futureInfo = {
+			accountType: AccountTypes.AccountType.EMPLOYEE,
+			birthDate: '2007-04-01',
+			name: 'Updated test name',
+		};
+
+		const badInfo = {
+			accountType: 'Nothing',
+			birthDate: 123,
+			other: false
+		}
+
+		it.each(optionalFieldsCases)('Interceptor Success Test', async (optionalField) => {
 			const accountAttrs = TestUtils.e2e.accountTests.dataFactory(oldInfo);
 			const modelInstance = await accountsRepository.create(accountAttrs);
+			const status = 200
 
-			const futureInfo = {
-				accountType: AccountTypes.AccountType.EMPLOYEE,
-				birthDate: '2007-04-01',
-				name: 'Updated test name',
-			};
-
-			const dto = { ...futureInfo, accountId: modelInstance.id };
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...futureInfo, ...optionalField, accountId: modelInstance.id });
 
 			const response = await request(getApp().getHttpServer())
 				.put(`/account/info`)
 				.send(dto)
-				.expect(200);
+				.expect(status);
 
-			expect(response.body).toEqual(
-				expect.objectContaining({
-					context: expect.any(String),
-					...(optionalFields.statusCode && { statusCode: 200 }),
-				}),
-			);
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(dto.statusCode !== false && { statusCode: status }),
+			});
 
 			const updatedAccount = await accountsRepository.getByPk(modelInstance.id);
 
@@ -92,6 +102,211 @@ describe('AccountsController (E2E)', () => {
 					name: futureInfo.name,
 				}),
 			);
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		});
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async (optionalField) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory(oldInfo);
+			const modelInstance = await accountsRepository.create(accountAttrs);
+			const status = 404
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...futureInfo, ...optionalField, accountId: modelInstance.id + 1 });
+
+			const response = await request(getApp().getHttpServer())
+				.put(`/account/info`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			})
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					type: oldInfo.accountType,
+					birthDate: oldInfo.birthDate,
+					name: oldInfo.name,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async (optionalField) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory(oldInfo);
+			const modelInstance = await accountsRepository.create(accountAttrs);
+			const status = 400
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...badInfo, ...optionalField, accountId: modelInstance.id });
+
+			const response = await request(getApp().getHttpServer())
+				.put(`/account/info`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			})
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					type: oldInfo.accountType,
+					birthDate: oldInfo.birthDate,
+					name: oldInfo.name,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
 		});
 	});
+
+	describe('PATCH /changeEmailSession/confirm', () => {
+		const optionalFieldsCases = [
+			{ statusCode: true },
+			{ statusCode: false },
+		]
+
+		const data = { emailChangeId: 'email-changing:1:test', emailChangeToken: 'Test Token' }
+		
+		const minutesTTL = 30
+
+		it.each(optionalFieldsCases)('Interceptor Success Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const emailChangingData: DTO.EmailChangingRedisDto = {
+				accountData: {
+					id: modelInstance.id,
+					newEmail: 'newtest@example.com'
+				},
+				id: data.emailChangeId,
+				token: cryptoWrapper.getHashedToken(data.emailChangeToken)
+			}
+
+			await redisService.getClient().set(data.emailChangeId, JSON.stringify(emailChangingData), 'EX', minutesTTL * 60);
+
+			const dto = { ...optionalFields, ...data };
+			const status = 200
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/changeEmailSession/confirm`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(dto.statusCode !== false && { statusCode: status }),
+			})
+
+			const redisRecord = await redisService.getClient().get(data.emailChangeId);
+			
+			expect(redisRecord).toBeNull();
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					email: emailChangingData.accountData.newEmail
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		})
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const emailChangingData: DTO.EmailChangingRedisDto = {
+				accountData: {
+					id: modelInstance.id,
+					newEmail: 'newtest@example.com'
+				},
+				id: data.emailChangeId,
+				token: cryptoWrapper.getHashedToken(data.emailChangeToken)
+			}
+
+			await redisService.getClient().set(data.emailChangeId, JSON.stringify(emailChangingData), 'EX', minutesTTL * 60);
+
+			const dto = { ...optionalFields, ...data, emailChangeId: 'wrong' };
+			const status = 400
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/changeEmailSession/confirm`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			})
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					email: accountAttrs.email
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		})
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const emailChangingData: DTO.EmailChangingRedisDto = {
+				accountData: {
+					id: modelInstance.id,
+					newEmail: 'newtest@example.com'
+				},
+				id: data.emailChangeId,
+				token: cryptoWrapper.getHashedToken(data.emailChangeToken)
+			}
+
+			await redisService.getClient().set(data.emailChangeId, JSON.stringify(emailChangingData), 'EX', minutesTTL * 60);
+
+			const wrongDto = {
+				...optionalFields,
+				emailChangeId: 123
+			};
+			const status = 400
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/changeEmailSession/confirm`)
+				.send(wrongDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			})
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					email: accountAttrs.email
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		})
+	})
+
+	describe('POST /changeEmailSession', () => {
+		
+	})
 });
