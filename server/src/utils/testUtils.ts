@@ -126,16 +126,15 @@ class E2E_AccountTests {
 		isBlocked: false,
 	};
 
-	private loggerInfoSpy
-	private loggerWarnSpy
-	private loggerErrorSpy
+	private loggerInfoSpy;
+	private loggerWarnSpy;
+	private loggerErrorSpy;
 
 	constructor() {
 		this.loggerInfoSpy = this.loggerSpyFactory('info');
 		this.loggerWarnSpy = this.loggerSpyFactory('warn');
 		this.loggerErrorSpy = this.loggerSpyFactory('error');
 	}
-	
 
 	dataFactory(overrides: Partial<Types.AccountCreationAttrs> = {}) {
 		const accountAttrs: Types.AccountCreationAttrs = {
@@ -154,21 +153,21 @@ class E2E_AccountTests {
 		return uuid;
 	}
 
-
-
-
 	private loggerSpies: Partial<Record<'info' | 'warn' | 'error', SpiedFunction<pino.LogFn>>> = {};
 
 	private loggerSpyFactory(type: 'info' | 'warn' | 'error'): SpiedFunction<pino.LogFn> {
 		return jest.spyOn(logger, type);
 	}
 
-	private loggerExpectFactory(spy: SpiedFunction<pino.LogFn>, template: { duration: boolean } = { duration: false }) {
-		const usingTemplate = template.duration ? /^[A-Z]+ .* \(\d{3}\) - .* \(\d+ms\)$/ : /^[A-Z]+ .* \(\d{3}\) - .*$/
+	private loggerExpectFactory(
+		spy: SpiedFunction<pino.LogFn>,
+		template: { duration: boolean } = { duration: false },
+	) {
+		const usingTemplate = template.duration
+			? /^[A-Z]+ .* \(\d{3}\) - .* \(\d+ms\)$/
+			: /^[A-Z]+ .* \(\d{3}\) - .*$/;
 
-		expect(spy).toHaveBeenCalledWith(
-			expect.stringMatching(usingTemplate),
-		);
+		expect(spy).toHaveBeenCalledWith(expect.stringMatching(usingTemplate));
 	}
 
 	public expect = {
@@ -181,16 +180,16 @@ class E2E_AccountTests {
 			},
 			error: () => {
 				this.loggerExpectFactory(this.loggerErrorSpy);
-			}
-		}
-	}
+			},
+		},
+	};
 
 	public clearLoggerSpies() {
 		Object.values(this.loggerSpies).forEach(spy => spy?.mockClear());
 	}
 
 	public restoreLoggerSpies() {
-    	Object.values(this.loggerSpies).forEach(spy => spy?.mockRestore());
+		Object.values(this.loggerSpies).forEach(spy => spy?.mockRestore());
 	}
 }
 

@@ -44,5 +44,5 @@ describe('App E2E', () => {
 	it('should return 500', async () => {
 		await request(getApp().getHttpServer()).get('/test/error').expect(500);
 		TestUtils.e2e.accountTests.expect.logger.error();
-	})
+	});
 });
