@@ -9,4 +9,9 @@ export class AppController {
 
 		return responseData;
 	}
+
+	@Get('/test/error')
+	testError() {
+		throw new Error('Internal test error');
+	}
 }
