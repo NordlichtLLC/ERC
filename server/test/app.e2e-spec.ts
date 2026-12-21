@@ -6,6 +6,7 @@ import { configureApp } from '../src/config.ts';
 import { TestApp } from './helpers/test-app.ts';
 import { TestDatabase } from './helpers/database.ts';
 import { TestRedis } from './helpers/redis.ts';
+import { TestUtils } from '../src/utils/testUtils.ts';
 
 describe('App E2E', () => {
 	let app: INestApplication<Server> | undefined;
@@ -37,5 +38,11 @@ describe('App E2E', () => {
 
 	it('should return 200', async () => {
 		await request(getApp().getHttpServer()).get('/').expect(200);
+		TestUtils.e2e.accountTests.expect.logger.info();
 	});
+
+	it('should return 500', async () => {
+		await request(getApp().getHttpServer()).get('/test/error').expect(500);
+		TestUtils.e2e.accountTests.expect.logger.error();
+	})
 });
