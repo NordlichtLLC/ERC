@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, jest } from '@jest/globals';
 import { HttpException, HttpStatus, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { Server } from 'node:http';
@@ -199,7 +199,7 @@ describe('AccountsController (E2E)', () => {
 				.getClient()
 				.set(data.emailChangeId, JSON.stringify(emailChangingData), 'EX', minutesTTL * 60);
 
-			const dto = { ...optionalFields, ...data };
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...data });
 			const status = 200;
 
 			const response = await request(getApp().getHttpServer())
@@ -244,7 +244,7 @@ describe('AccountsController (E2E)', () => {
 				.getClient()
 				.set(data.emailChangeId, JSON.stringify(emailChangingData), 'EX', minutesTTL * 60);
 
-			const dto = { ...optionalFields, ...data, emailChangeId: 'wrong' };
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...data, emailChangeId: 'wrong' });
 			const status = 400;
 
 			const response = await request(getApp().getHttpServer())
@@ -313,5 +313,51 @@ describe('AccountsController (E2E)', () => {
 		});
 	});
 
-	describe('POST /changeEmailSession', () => {});
+	describe('POST /changeEmailSession', () => {
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }];
+
+		const data = { newEmail: 'newtest@example.com', accountId: 1 };
+		
+		
+		it.each(optionalFieldsCases)('Interceptor Success Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory({ id: data.accountId });
+			await accountsRepository.create(accountAttrs);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...data });
+			const status = 201;
+
+			const redisUUID = cryptoWrapper.getUUID();
+			const redisId = `email-changing:1:${redisUUID}`
+			const redisToken = cryptoWrapper.getToken();
+
+			jest.spyOn(cryptoWrapper, 'getUUID').mockReturnValue(redisUUID);
+			jest.spyOn(cryptoWrapper, 'getToken').mockReturnValue(redisToken);
+
+			const response = await request(getApp().getHttpServer())
+				.post(`/account/changeEmailSession`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(dto.statusCode !== false && { statusCode: status }),
+			});
+
+
+			const currentRedisRecord = await redisService.getClient().get(redisId);
+
+			expect(currentRedisRecord).not.toBeNull();
+
+			expect(JSON.parse(currentRedisRecord ?? '{}')).toEqual({
+				id: redisId,
+				token: cryptoWrapper.getHashedToken(redisToken),
+				accountData: {
+					id: data.accountId,
+					newEmail: data.newEmail
+				}
+			});
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		});
+	});
 });
