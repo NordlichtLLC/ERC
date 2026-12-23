@@ -153,8 +153,6 @@ class E2E_AccountTests {
 		return uuid;
 	}
 
-	private loggerSpies: Partial<Record<'info' | 'warn' | 'error', SpiedFunction<pino.LogFn>>> = {};
-
 	private loggerSpyFactory(type: 'info' | 'warn' | 'error'): SpiedFunction<pino.LogFn> {
 		return jest.spyOn(logger, type);
 	}
@@ -185,11 +183,15 @@ class E2E_AccountTests {
 	};
 
 	public clearLoggerSpies() {
-		Object.values(this.loggerSpies).forEach(spy => spy?.mockClear());
+		this.loggerInfoSpy.mockClear();
+		this.loggerWarnSpy.mockClear();
+		this.loggerErrorSpy.mockClear();
 	}
 
 	public restoreLoggerSpies() {
-		Object.values(this.loggerSpies).forEach(spy => spy?.mockRestore());
+		this.loggerInfoSpy.mockRestore();
+		this.loggerWarnSpy.mockRestore();
+		this.loggerErrorSpy.mockRestore();
 	}
 }
 

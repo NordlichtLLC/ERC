@@ -2,7 +2,6 @@ import { describe, it, afterAll, beforeAll, beforeEach } from '@jest/globals';
 import { HttpException, HttpStatus, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { Server } from 'node:http';
-import { configureApp } from '../src/config.ts';
 import { TestApp } from './helpers/test-app.ts';
 import { TestDatabase } from './helpers/database.ts';
 import { TestRedis } from './helpers/redis.ts';
@@ -22,9 +21,6 @@ describe('App E2E', () => {
 
 	beforeAll(async () => {
 		app = await TestApp.start();
-
-		configureApp(app);
-		await app.init();
 	});
 
 	beforeEach(async () => {
