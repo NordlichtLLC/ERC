@@ -52,7 +52,7 @@ describe('AccountsController (E2E)', () => {
 	});
 
 	describe('PUT /info', () => {
-		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }];
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
 
 		const oldInfo = {
 			accountType: AccountTypes.AccountType.CUSTOMER,
@@ -176,7 +176,7 @@ describe('AccountsController (E2E)', () => {
 	});
 
 	describe('PATCH /changeEmailSession/confirm', () => {
-		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }];
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
 
 		const data = { emailChangeId: 'email-changing:1:test', emailChangeToken: 'Test Token' };
 
@@ -314,9 +314,11 @@ describe('AccountsController (E2E)', () => {
 	});
 
 	describe('POST /changeEmailSession', () => {
-		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }];
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
 
 		const data = { newEmail: 'newtest@example.com', accountId: 1 };
+
+		const badData = { newEmail: 123, accountId: '' };
 		
 		
 		it.each(optionalFieldsCases)('Interceptor Success Test', async (optionalFields) => {
@@ -359,5 +361,272 @@ describe('AccountsController (E2E)', () => {
 
 			TestUtils.e2e.accountTests.expect.logger.info();
 		});
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...data, accountId: modelInstance.id + 1 });
+			const status = 404;
+
+			const redisUUID = cryptoWrapper.getUUID();
+			const redisId = `email-changing:1:${redisUUID}`
+			const redisToken = cryptoWrapper.getToken();
+
+			jest.spyOn(cryptoWrapper, 'getUUID').mockReturnValue(redisUUID);
+			jest.spyOn(cryptoWrapper, 'getToken').mockReturnValue(redisToken);
+
+			const response = await request(getApp().getHttpServer())
+				.post(`/account/changeEmailSession`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentRedisRecord = await redisService.getClient().get(redisId);
+
+			expect(currentRedisRecord).toBeNull();
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async (optionalFields) => {
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...badData });
+			const status = 400;
+
+			const response = await request(getApp().getHttpServer())
+				.post(`/account/changeEmailSession`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
 	});
+
+	describe('PATCH /setPassword', () => {
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
+
+		const oldPassword = 'Test old password'
+		const newPassword = 'Test new password';
+
+		it.each(optionalFieldsCases)('Interceptor Success Test', async optionalFields => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory({ password: oldPassword });
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newPassword, accountId: modelInstance.id });
+			const status = 200;
+
+			jest.spyOn(cryptoWrapper, 'getBcryptHash').mockResolvedValueOnce(newPassword);
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/setPassword`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(dto.statusCode !== false && { statusCode: status }),
+			});
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					password: dto.newPassword,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		});
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async optionalFields => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory({ password: oldPassword });
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newPassword, accountId: modelInstance.id + 1 });
+			const status = 404;
+
+			jest.spyOn(cryptoWrapper, 'getBcryptHash').mockResolvedValueOnce(newPassword);
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/setPassword`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					password: oldPassword,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async optionalFields => {
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newPassword: 123, accountId: 'bad id' });
+			const status = 400;
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/setPassword`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+	})
+
+	describe('PATCH changePasswordSession/confirm', () => {
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
+
+		const data = {
+			newPassword: 'Test new password', 
+			changingPasswordToken: 'Test Token'
+		}
+
+		const accountId = 1;
+		const minutesTTL = 30;
+
+		it.each(optionalFieldsCases)('Interceptor Success Test', async optionalFields => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const passwordChangeId = `password-changing:${modelInstance.id}:test`
+
+			const passwordChangingData: DTO.PasswordChangingRedisDto = {
+				accountId,
+				id: passwordChangeId,
+				token: cryptoWrapper.getHashedToken(data.changingPasswordToken),
+			};
+
+			jest.spyOn(cryptoWrapper, 'getBcryptHash').mockResolvedValueOnce(data.newPassword);
+
+			await redisService
+				.getClient()
+				.set(passwordChangeId, JSON.stringify(passwordChangingData), 'EX', minutesTTL * 60);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFields, 
+				...data,
+				changingPasswordId: passwordChangeId,
+			});
+			const status = 200;
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/changePasswordSession/confirm`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(dto.statusCode !== false && { statusCode: status }),
+			});
+
+			const redisRecord = await redisService.getClient().get(passwordChangeId);
+
+			expect(redisRecord).toBeNull();
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					password: dto.newPassword,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		});
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async optionalFields => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const passwordChangeId = `password-changing:${modelInstance.id}:test`
+
+			const passwordChangingData: DTO.PasswordChangingRedisDto = {
+				accountId,
+				id: passwordChangeId,
+				token: cryptoWrapper.getHashedToken(data.changingPasswordToken),
+			};
+
+			jest.spyOn(cryptoWrapper, 'getBcryptHash').mockResolvedValueOnce(data.newPassword);
+
+			await redisService
+				.getClient()
+				.set(passwordChangeId, JSON.stringify(passwordChangingData), 'EX', minutesTTL * 60);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFields, 
+				...data,
+				changingPasswordId: 'wrong',
+			});
+			const status = 404;
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/changePasswordSession/confirm`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentAccount = await accountsRepository.getByPk(modelInstance.id);
+
+			expect(currentAccount).toEqual(
+				expect.objectContaining({
+					password: accountAttrs.password,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async optionalFields => {
+			const wrongDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFields, 
+				newPassword: 123, 
+				changingPasswordToken: 321,
+				changingPasswordId: true,
+			});
+			const status = 400;
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/changePasswordSession/confirm`)
+				.send(wrongDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+	});
+
 });
