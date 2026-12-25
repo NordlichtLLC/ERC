@@ -16,5 +16,9 @@
   "moduleNameMapper": {
     "^(\\.{1,2}/.*)\\.js$": "$1"
   },
+  "reporters": [
+    "jest-silent-reporter",
+    "summary"
+  ],
   "maxWorkers": 1
 }
