@@ -114,7 +114,7 @@ describe('AccountsController (E2E)', () => {
 			const dto = TestUtils.e2e.accountTests.DTOFactory({
 				...futureInfo,
 				...optionalField,
-				accountId: modelInstance.id + 1,
+				accountId: modelInstance.id + 99999,
 			});
 
 			const response = await request(getApp().getHttpServer())
@@ -316,16 +316,15 @@ describe('AccountsController (E2E)', () => {
 	describe('POST /changeEmailSession', () => {
 		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
 
-		const data = { newEmail: 'newtest@example.com', accountId: 1 };
-
-		const badData = { newEmail: 123, accountId: '' };
+		const newEmail = 'newtest@example.com';
+		const badNewEmail = 123;
 		
 		
 		it.each(optionalFieldsCases)('Interceptor Success Test', async (optionalFields) => {
-			const accountAttrs = TestUtils.e2e.accountTests.dataFactory({ id: data.accountId });
-			await accountsRepository.create(accountAttrs);
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
 
-			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...data });
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newEmail, accountId: modelInstance.id });
 			const status = 201;
 
 			const redisUUID = cryptoWrapper.getUUID();
@@ -354,8 +353,8 @@ describe('AccountsController (E2E)', () => {
 				id: redisId,
 				token: cryptoWrapper.getHashedToken(redisToken),
 				accountData: {
-					id: data.accountId,
-					newEmail: data.newEmail
+					id: modelInstance.id,
+					newEmail
 				}
 			});
 
@@ -367,7 +366,7 @@ describe('AccountsController (E2E)', () => {
 			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
 			const modelInstance = await accountsRepository.create(accountAttrs);
 
-			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...data, accountId: modelInstance.id + 1 });
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newEmail, accountId: modelInstance.id + 99999 });
 			const status = 404;
 
 			const redisUUID = cryptoWrapper.getUUID();
@@ -396,7 +395,7 @@ describe('AccountsController (E2E)', () => {
 
 
 		it.each(optionalFieldsCases)('Validation Pipe Test', async (optionalFields) => {
-			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, ...badData });
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newEmail: badNewEmail });
 			const status = 400;
 
 			const response = await request(getApp().getHttpServer())
@@ -454,7 +453,7 @@ describe('AccountsController (E2E)', () => {
 			const accountAttrs = TestUtils.e2e.accountTests.dataFactory({ password: oldPassword });
 			const modelInstance = await accountsRepository.create(accountAttrs);
 
-			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newPassword, accountId: modelInstance.id + 1 });
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, newPassword, accountId: modelInstance.id + 99999 });
 			const status = 404;
 
 			jest.spyOn(cryptoWrapper, 'getBcryptHash').mockResolvedValueOnce(newPassword);
@@ -629,4 +628,331 @@ describe('AccountsController (E2E)', () => {
 		});
 	});
 
+	describe('POST /changePasswordSession', () => {
+		const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
+		
+		it.each(optionalFieldsCases)('Interceptor Success Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, accountId: modelInstance.id });
+			const status = 201;
+
+			const redisUUID = cryptoWrapper.getUUID();
+			const redisId = `password-changing:1:${redisUUID}`
+			const redisToken = cryptoWrapper.getToken();
+
+			jest.spyOn(cryptoWrapper, 'getUUID').mockReturnValue(redisUUID);
+			jest.spyOn(cryptoWrapper, 'getToken').mockReturnValue(redisToken);
+
+			const response = await request(getApp().getHttpServer())
+				.post(`/account/changePasswordSession`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(dto.statusCode !== false && { statusCode: status }),
+			});
+
+
+			const currentRedisRecord = await redisService.getClient().get(redisId);
+
+			expect(currentRedisRecord).not.toBeNull();
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		});
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async (optionalFields) => {
+			const accountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const modelInstance = await accountsRepository.create(accountAttrs);
+
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, accountId: modelInstance.id + 99999 });
+			const status = 404;
+
+			const redisUUID = cryptoWrapper.getUUID();
+			const redisId = `password-changing:1:${redisUUID}`
+			const redisToken = cryptoWrapper.getToken();
+
+			jest.spyOn(cryptoWrapper, 'getUUID').mockReturnValue(redisUUID);
+			jest.spyOn(cryptoWrapper, 'getToken').mockReturnValue(redisToken);
+
+			const response = await request(getApp().getHttpServer())
+				.post(`/account/changePasswordSession`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentRedisRecord = await redisService.getClient().get(redisId);
+
+			expect(currentRedisRecord).toBeNull();
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async (optionalFields) => {
+			const dto = TestUtils.e2e.accountTests.DTOFactory({ ...optionalFields, accountId: "one" });
+			const status = 400;
+
+			const response = await request(getApp().getHttpServer())
+				.post(`/account/changePasswordSession`)
+				.send(dto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		});
+	});
+
+	describe('PATCH /:subjectId/unblock', () => {
+		const optionalFieldsCases = [
+			{ statusCode: true }, 
+			{ statusCode: false }, 
+			{ reason: 'Test'},
+			{ statusCode: true, reason: 'Test' }, 
+			{ statusCode: false, reason: 'Test' }, 
+			{}
+		];
+
+		it.each(optionalFieldsCases)('Interceptor Success Test', async optionalFieldsCase => {
+			const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory({ isBlocked: true });
+			const subjectModelInstance = await accountsRepository.create(subjectAccountAttrs);
+
+			const executerAccountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const executerModelInstance = await accountsRepository.create(executerAccountAttrs);
+
+			const paramDto = TestUtils.e2e.accountTests.DTOFactory({ subjectId: subjectModelInstance.id });
+			const bodyDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFieldsCase,
+				executerId:  executerModelInstance.id,
+				...(optionalFieldsCase.reason && { reason: optionalFieldsCase.reason })
+			});
+			const status = 200;
+
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/${paramDto.subjectId}/unblock`)
+				.send(bodyDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(bodyDto.statusCode !== false && { statusCode: status }),
+			});
+
+			const currentSubjectAccount = await accountsRepository.getByPk(subjectModelInstance.id);
+
+			expect(currentSubjectAccount).toEqual(
+				expect.objectContaining({
+					isBlocked: false,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		})
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async optionalFieldsCase => {
+			const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory({ isBlocked: true });
+			const subjectModelInstance = await accountsRepository.create(subjectAccountAttrs);
+
+			const executerAccountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const executerModelInstance = await accountsRepository.create(executerAccountAttrs);
+
+			const paramDto = TestUtils.e2e.accountTests.DTOFactory({ subjectId: subjectModelInstance.id + 999 });
+			const bodyDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFieldsCase,
+				executerId:  executerModelInstance.id,
+				...(optionalFieldsCase.reason && { reason: optionalFieldsCase.reason })
+			});
+			const status = 404;
+
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/${paramDto.subjectId}/unblock`)
+				.send(bodyDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentSubjectAccount = await accountsRepository.getByPk(subjectModelInstance.id);
+
+			expect(currentSubjectAccount).toEqual(
+				expect.objectContaining({
+					isBlocked: subjectAccountAttrs.isBlocked,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		})
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async optionalFieldsCase => {
+			const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory({ isBlocked: true });
+			const subjectModelInstance = await accountsRepository.create(subjectAccountAttrs);
+
+			const paramDto = TestUtils.e2e.accountTests.DTOFactory({ subjectId: "one" });
+			const bodyDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFieldsCase,
+				executerId:  "two",
+				...(optionalFieldsCase.reason && { reason: optionalFieldsCase.reason })
+			});
+			const status = 400;
+
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/${paramDto.subjectId}/unblock`)
+				.send(bodyDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentSubjectAccount = await accountsRepository.getByPk(subjectModelInstance.id);
+
+			expect(currentSubjectAccount).toEqual(
+				expect.objectContaining({
+					isBlocked: subjectAccountAttrs.isBlocked,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		})
+	})
+
+	describe('PATCH /:subjectId/block', () => {
+		const optionalFieldsCases = [
+			{ statusCode: true }, 
+			{ statusCode: false }, 
+			{ reason: 'Test'},
+			{ statusCode: true, reason: 'Test' }, 
+			{ statusCode: false, reason: 'Test' }, 
+			{}
+		];
+
+		it.each(optionalFieldsCases)('Interceptor Success Test', async optionalFieldsCase => {
+			const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory({ isBlocked: false });
+			const subjectModelInstance = await accountsRepository.create(subjectAccountAttrs);
+
+			const executerAccountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const executerModelInstance = await accountsRepository.create(executerAccountAttrs);
+
+			const paramDto = TestUtils.e2e.accountTests.DTOFactory({ subjectId: subjectModelInstance.id });
+			const bodyDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFieldsCase,
+				executerId:  executerModelInstance.id,
+				...(optionalFieldsCase.reason && { reason: optionalFieldsCase.reason })
+			});
+			const status = 200;
+
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/${paramDto.subjectId}/block`)
+				.send(bodyDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				context: expect.any(String),
+				...(bodyDto.statusCode !== false && { statusCode: status }),
+			});
+
+			const currentSubjectAccount = await accountsRepository.getByPk(subjectModelInstance.id);
+
+			expect(currentSubjectAccount).toEqual(
+				expect.objectContaining({
+					isBlocked: true,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.info();
+		})
+
+
+		it.each(optionalFieldsCases)('Exception Filter Test', async optionalFieldsCase => {
+			const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory({ isBlocked: false });
+			const subjectModelInstance = await accountsRepository.create(subjectAccountAttrs);
+
+			const executerAccountAttrs = TestUtils.e2e.accountTests.dataFactory();
+			const executerModelInstance = await accountsRepository.create(executerAccountAttrs);
+
+			const paramDto = TestUtils.e2e.accountTests.DTOFactory({ subjectId: subjectModelInstance.id + 999 });
+			const bodyDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFieldsCase,
+				executerId:  executerModelInstance.id,
+				...(optionalFieldsCase.reason && { reason: optionalFieldsCase.reason })
+			});
+			const status = 404;
+
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/${paramDto.subjectId}/block`)
+				.send(bodyDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentSubjectAccount = await accountsRepository.getByPk(subjectModelInstance.id);
+
+			expect(currentSubjectAccount).toEqual(
+				expect.objectContaining({
+					isBlocked: subjectAccountAttrs.isBlocked,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		})
+
+
+		it.each(optionalFieldsCases)('Validation Pipe Test', async optionalFieldsCase => {
+			const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory({ isBlocked: false });
+			const subjectModelInstance = await accountsRepository.create(subjectAccountAttrs);
+
+			const paramDto = TestUtils.e2e.accountTests.DTOFactory({ subjectId: "one" });
+			const bodyDto = TestUtils.e2e.accountTests.DTOFactory({ 
+				...optionalFieldsCase,
+				executerId:  "two",
+				...(optionalFieldsCase.reason && { reason: optionalFieldsCase.reason })
+			});
+			const status = 400;
+
+
+			const response = await request(getApp().getHttpServer())
+				.patch(`/account/${paramDto.subjectId}/block`)
+				.send(bodyDto)
+				.expect(status);
+
+			expect(response.body).toEqual({
+				message: expect.any(String),
+				statusCode: status,
+			});
+
+			const currentSubjectAccount = await accountsRepository.getByPk(subjectModelInstance.id);
+
+			expect(currentSubjectAccount).toEqual(
+				expect.objectContaining({
+					isBlocked: subjectAccountAttrs.isBlocked,
+				}),
+			);
+
+			TestUtils.e2e.accountTests.expect.logger.warn();
+		})
+	})
 });
