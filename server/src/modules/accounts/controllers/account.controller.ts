@@ -189,7 +189,7 @@ export class AccountController {
 
 		const packed = ReturnDataFactory.pack(
 			{
-				statusCode: 200,
+				statusCode: 201,
 				context: meta.context,
 			},
 			{ statusCode: dto.statusCode },
