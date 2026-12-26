@@ -34,12 +34,6 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Building Nordlicht ERC $VERSION"
 
-      - name: Build client
-        working-directory: client
-        run: |
-          npm ci
-          npm run build
-
       - name: Build server
         working-directory: server
         run: |
@@ -48,14 +42,7 @@ jobs:
 
       - name: Add version metadata
         run: |
-          echo "${{ steps.version.outputs.version }}" > client/dist/VERSION
           echo "${{ steps.version.outputs.version }}" > server/dist/VERSION
-
-      - name: Upload client artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nordlicht-erc-client-${{ steps.version.outputs.version }}
-          path: client/dist/
 
       - name: Upload server artifact
         uses: actions/upload-artifact@v4
