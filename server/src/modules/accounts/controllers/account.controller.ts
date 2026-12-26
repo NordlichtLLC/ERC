@@ -17,6 +17,7 @@ import * as DTO from '../dto/account.dto.ts';
 import * as AccountTypes from '../types/account.types.ts';
 import type { Request } from 'express';
 import { ReturnDataFactory } from '../../../utils/returnDataFactory.ts';
+import { getPrivacyInfoByPolicy } from '../../../utils/hiddenInfoFactory.ts';
 
 // Сделать unit тесты сервисов
 
@@ -76,27 +77,7 @@ export class AccountController {
 
 		const { infoType, subjectId } = dtoParam;
 
-		let hiddenInfo: { password: boolean; isBlocked: boolean };
-
-		switch (infoType) {
-			case AccountTypes.InfoType.PUBLIC:
-				hiddenInfo = { password: false, isBlocked: false };
-				break;
-			case AccountTypes.InfoType.PRIVATE:
-				hiddenInfo = { password: true, isBlocked: true };
-				break;
-			case AccountTypes.InfoType.FULL:
-				hiddenInfo = { password: true, isBlocked: false };
-				break;
-			case AccountTypes.InfoType.ADMIN:
-				hiddenInfo = { password: false, isBlocked: true };
-				break;
-			default:
-				throw new HttpException(
-					`Unhandled status in controller`,
-					HttpStatus.INTERNAL_SERVER_ERROR,
-				);
-		}
+		const hiddenInfo = getPrivacyInfoByPolicy(infoType);
 
 		const meta = await this.AccountsService.getOne({ executerId, subjectId, hiddenInfo });
 
