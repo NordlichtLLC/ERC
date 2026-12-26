@@ -20,7 +20,7 @@ export class ValidationPipe implements PipeTransform {
 
 		if (errors.length > 0) {
 			throw new HttpException(
-				`${errors[0]?.property} - ${Object.values(errors[0]?.constraints ?? {}).join(', ')}`,
+				`${errors[0]?.property} - ${Object.values(errors[0]?.constraints ?? {}).join(', ') || 'Failed to trace error'}`,
 				HttpStatus.BAD_REQUEST,
 			);
 		}

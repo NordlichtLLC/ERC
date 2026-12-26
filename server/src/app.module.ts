@@ -3,15 +3,19 @@ import { AppController } from './app.controller.ts';
 import { AppService } from './app.service.ts';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { resolve } from 'path';
 import { FinancialMessagesModule } from './modules/financial-messages/financial-messages.module.ts';
 import { RouterModule } from '@nestjs/core';
+import { RedisModule } from './common/redis/redis.module.ts';
+import { MailModule } from './common/mail/mail.module.ts';
+import { AccountModule } from './modules/accounts/account.module.ts';
+import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module.ts';
+import { resolve } from 'node:path';
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({
 			isGlobal: true,
-			envFilePath: resolve(process.cwd(), '../.env'),
+			envFilePath: resolve(process.cwd(), process.env.ENV_FILE ?? '../.env'),
 		}),
 		SequelizeModule.forRootAsync({
 			inject: [ConfigService],
@@ -38,6 +42,10 @@ import { RouterModule } from '@nestjs/core';
 			},
 		]),
 		FinancialMessagesModule,
+		AccountModule,
+		RedisModule,
+		MailModule,
+		CryptoWrapperModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],

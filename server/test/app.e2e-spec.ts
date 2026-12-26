@@ -1,26 +1,44 @@
-import { type TestingModule, Test } from '@nestjs/testing';
-import type { INestApplication } from '@nestjs/common';
+import { describe, it, afterAll, beforeAll, beforeEach } from '@jest/globals';
+import { HttpException, HttpStatus, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { Server } from 'node:http';
-import { AppModule } from './../src/app.module.ts';
+import { TestApp } from './helpers/test-app.ts';
+import { TestDatabase } from './helpers/database.ts';
+import { TestRedis } from './helpers/redis.ts';
+import { TestUtils } from '../src/utils/testUtils.ts';
 
-describe('AppController (e2e)', () => {
-	let app: INestApplication<Server>;
+describe('App E2E', () => {
+	let app: INestApplication<Server> | undefined;
+
+	const getApp = (): INestApplication<Server> => {
+		if (!app)
+			throw new HttpException(
+				'E2E Test: App is not initialized',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
+		return app;
+	};
+
+	beforeAll(async () => {
+		app = await TestApp.start();
+	});
 
 	beforeEach(async () => {
-		const moduleFixture: TestingModule = await Test.createTestingModule({
-			imports: [AppModule],
-		}).compile();
-
-		app = moduleFixture.createNestApplication();
-		await app.init();
+		await TestDatabase.clearAccounts(getApp());
+		await TestRedis.clear(getApp());
 	});
 
-	it('/ (GET)', () => {
-		return request(app.getHttpServer()).get('/').expect(200).expect('Hello World!');
+	afterAll(async () => {
+		await TestApp.stop(getApp());
 	});
 
-	afterEach(async () => {
-		await app.close();
+	it('should return 200', async () => {
+		await request(getApp().getHttpServer()).get('/').expect(200);
+		TestUtils.e2e.accountTests.expect.logger.info();
+	});
+
+	it('should return 500', async () => {
+		await request(getApp().getHttpServer()).get('/test/error').expect(500);
+		TestUtils.e2e.accountTests.expect.logger.error();
 	});
 });
