@@ -116,6 +116,8 @@ class AccountTests {
 	}
 }
 
+type OptionalFieldsMatrix = Record<string, readonly unknown[]>;
+
 class E2E_AccountTests {
 	private readonly sampleData: Types.AccountCreationAttrs = {
 		birthDate: '2008-04-01',
@@ -192,6 +194,30 @@ class E2E_AccountTests {
 		this.loggerInfoSpy.mockRestore();
 		this.loggerWarnSpy.mockRestore();
 		this.loggerErrorSpy.mockRestore();
+	}
+
+	public getAllOptionsCases<T extends OptionalFieldsMatrix>(
+		matrix: T,
+	): Array<{ [K in keyof T]?: T[K][number] }> {
+		type Combination = { [K in keyof T]?: T[K][number] };
+
+		const keys = Object.keys(matrix) as Array<keyof T>;
+
+		let combinations: Combination[] = [{}];
+
+		for (const key of keys) {
+			const values = matrix[key];
+
+			if (!values) continue;
+
+			combinations = combinations.flatMap(combination =>
+				values.map(value =>
+					value === undefined ? { ...combination } : { ...combination, [key]: value },
+				),
+			);
+		}
+
+		return combinations;
 	}
 }
 
