@@ -1,0 +1,51 @@
+name: Develop Build
+
+on:
+  push:
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Nordlicht ERC
+    runs-on: ubuntu-latest
+
+    env:
+      APP_VERSION: ${{ github.run_number }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate version
+        id: version
+        shell: bash
+        run: |
+          BASE_VERSION=$(cat VERSION)
+          VERSION="${BASE_VERSION}-dev${APP_VERSION}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building Nordlicht ERC $VERSION"
+
+      - name: Build server
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+
+      - name: Add version metadata
+        run: |
+          echo "${{ steps.version.outputs.version }}" > server/dist/VERSION
+
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nordlicht-erc-server-${{ steps.version.outputs.version }}
+          path: server/dist/
