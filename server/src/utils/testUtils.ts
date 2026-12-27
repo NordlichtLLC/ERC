@@ -93,14 +93,6 @@ class AccountTests {
 		return new TestAccountData(foundAccountAttrs);
 	}
 
-	DTOFactory<T extends object>(object: T): T {
-		return { ...object };
-	}
-
-	UUIDFactory(uuid: UUID[]): UUID[] {
-		return uuid;
-	}
-
 	optionalFieldsFactory<T extends object, K extends keyof T>(fields: T, optionalFields: K[]) {
 		const permanentFields = { ...fields };
 		const selectedOptionalFields = {} as Pick<T, K>;
@@ -115,6 +107,8 @@ class AccountTests {
 		return new OptionalFields<T, K>(permanentFields, selectedOptionalFields);
 	}
 }
+
+class SessionTests {}
 
 type OptionalFieldsMatrix = Record<string, readonly unknown[]>;
 
@@ -195,8 +189,24 @@ class E2E_AccountTests {
 		this.loggerWarnSpy.mockRestore();
 		this.loggerErrorSpy.mockRestore();
 	}
+}
 
-	public getAllOptionsCases<T extends OptionalFieldsMatrix>(
+export class TestUtils {
+	static readonly accountTests = new AccountTests();
+	static readonly sessionTests = new SessionTests();
+	static readonly e2e = {
+		accountTests: new E2E_AccountTests(),
+	};
+
+	static DTOFactory<T extends object>(object: T): T {
+		return { ...object };
+	}
+
+	static UUIDFactory(uuid: UUID[]): UUID[] {
+		return uuid;
+	}
+
+	static getAllOptionsCases<T extends OptionalFieldsMatrix>(
 		matrix: T,
 	): Array<{ [K in keyof T]?: T[K][number] }> {
 		type Combination = { [K in keyof T]?: T[K][number] };
@@ -219,11 +229,4 @@ class E2E_AccountTests {
 
 		return combinations;
 	}
-}
-
-export class TestUtils {
-	static readonly accountTests = new AccountTests();
-	static readonly e2e = {
-		accountTests: new E2E_AccountTests(),
-	};
 }

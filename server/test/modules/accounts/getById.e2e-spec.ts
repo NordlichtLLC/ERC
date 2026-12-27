@@ -16,11 +16,10 @@ describe('GET /byId/:infoType/:subjectId', () => {
 		infoType: AccountTypes.InfoType;
 	}
 
-	const optionalFieldsCases: optionalFieldsCasesType[] =
-		TestUtils.e2e.accountTests.getAllOptionsCases({
-			statusCode: [true, false, undefined],
-			infoType: ['public', 'private', 'full', 'admin'],
-		}) as unknown as optionalFieldsCasesType[];
+	const optionalFieldsCases: optionalFieldsCasesType[] = TestUtils.getAllOptionsCases({
+		statusCode: [true, false, undefined],
+		infoType: ['public', 'private', 'full', 'admin'],
+	}) as unknown as optionalFieldsCasesType[];
 
 	it.each(optionalFieldsCases)('Interceptor Success Test', async optionalFieldsCase => {
 		const subjectAccountAttrs = TestUtils.e2e.accountTests.dataFactory();

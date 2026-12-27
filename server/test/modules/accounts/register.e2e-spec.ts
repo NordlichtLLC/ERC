@@ -10,7 +10,7 @@ import request from 'supertest';
 describe('POST register', () => {
 	const E2Econtext = useE2ETestContext();
 
-	const optionalFieldsCases = TestUtils.e2e.accountTests.getAllOptionsCases({
+	const optionalFieldsCases = TestUtils.getAllOptionsCases({
 		statusCode: [true, false, undefined],
 		meta: [true, false, undefined],
 	});
