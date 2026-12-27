@@ -159,6 +159,14 @@ export interface AccountSetInfoServiceMetaDto {
 	context: string;
 }
 
+export interface AccountCheckServiceParamsDto {
+	accountId: number;
+}
+export interface AccountCheckServiceMetaDto {
+	context: string;
+	result: boolean;
+}
+
 // Reponse
 
 export type AccountRegisterControllerResponseDto = AccountControllerResponse & {

@@ -1,5 +1,3 @@
-// Basic return - context
-
 import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
@@ -35,10 +33,6 @@ describe('AccountsService', () => {
 	let module: TestingModule;
 
 	beforeEach(async () => {
-		process.env.CLIENT_HOST = 'localhost';
-		process.env.CLIENT_PORT = '5173';
-		process.env.CLIENT_PROTOCOL = 'http';
-
 		module = await Test.createTestingModule({
 			providers: [
 				AccountsService,
@@ -71,13 +65,12 @@ describe('AccountsService', () => {
 
 	describe('setInfo', () => {
 		it('should return basic return', async () => {
-			const dto: AccountTypes.AccountSetInfoServiceParamsDto =
-				TestUtils.accountTests.DTOFactory({
-					accountId: 1,
-					accountType: AccountTypes.AccountType.OTHER,
-					birthDate: '2008-04-02',
-					name: 'New Test name',
-				});
+			const dto: AccountTypes.AccountSetInfoServiceParamsDto = TestUtils.DTOFactory({
+				accountId: 1,
+				accountType: AccountTypes.AccountType.OTHER,
+				birthDate: '2008-04-02',
+				name: 'New Test name',
+			});
 
 			const initAccount = TestUtils.accountTests.dataFactory({ id: dto.accountId });
 			const initAccountMocked = TestUtils.accountTests.dataFactory().toMock();
@@ -100,13 +93,12 @@ describe('AccountsService', () => {
 		});
 
 		it('should return not found exception: Account undefined', async () => {
-			const dto: AccountTypes.AccountSetInfoServiceParamsDto =
-				TestUtils.accountTests.DTOFactory({
-					accountId: 2,
-					accountType: AccountTypes.AccountType.OTHER,
-					birthDate: '2008-04-02',
-					name: 'New Test name',
-				});
+			const dto: AccountTypes.AccountSetInfoServiceParamsDto = TestUtils.DTOFactory({
+				accountId: 2,
+				accountType: AccountTypes.AccountType.OTHER,
+				birthDate: '2008-04-02',
+				name: 'New Test name',
+			});
 
 			mockAccountRepository.getByPk.mockResolvedValueOnce(null);
 
@@ -157,7 +149,7 @@ describe('AccountsService', () => {
 		it.each(AccountHiddenInfoCases)(
 			'should return basic return and container of data',
 			async ({ hiddenInfo }) => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(hiddenInfo));
+				const dto = TestUtils.DTOFactory(dtoGenerate(hiddenInfo));
 
 				const foundAccount = TestUtils.accountTests.dataFactory({ id: dto.subjectId });
 				const foundAccountMocked = foundAccount.toMock();
@@ -198,7 +190,7 @@ describe('AccountsService', () => {
 		it.each(AccountHiddenInfoCases)(
 			'should return not found exception: Account undefined',
 			async ({ hiddenInfo }) => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(hiddenInfo));
+				const dto = TestUtils.DTOFactory(dtoGenerate(hiddenInfo));
 
 				mockAccountRepository.getByPk.mockResolvedValueOnce(null);
 
@@ -212,7 +204,7 @@ describe('AccountsService', () => {
 	});
 
 	describe('delete', () => {
-		const dto: AccountTypes.AccountDeleteServiceParamsDto = TestUtils.accountTests.DTOFactory({
+		const dto: AccountTypes.AccountDeleteServiceParamsDto = TestUtils.DTOFactory({
 			accountId: 1,
 			executerId: 2,
 		});
@@ -270,7 +262,7 @@ describe('AccountsService', () => {
 		};
 
 		it.each(optionalInfoCases)('should return basic return', async optionalInfoCases => {
-			const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(optionalInfoCases));
+			const dto = TestUtils.DTOFactory(dtoGenerate(optionalInfoCases));
 
 			const initAccount = TestUtils.accountTests.dataFactory({
 				id: dto.accountId,
@@ -299,7 +291,7 @@ describe('AccountsService', () => {
 		it.each(optionalInfoCases)(
 			'should return not found exception: Account undefined',
 			async optionalInfoCases => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(optionalInfoCases));
+				const dto = TestUtils.DTOFactory(dtoGenerate(optionalInfoCases));
 
 				mockAccountRepository.getByPk.mockResolvedValueOnce(null);
 
@@ -314,13 +306,12 @@ describe('AccountsService', () => {
 	});
 
 	describe('changeEmail', () => {
-		const dto: AccountTypes.AccountChangeEmailServiceParamsDto =
-			TestUtils.accountTests.DTOFactory({
-				accountId: 1,
-				newEmail: 'newexample@gmail.com',
-			});
+		const dto: AccountTypes.AccountChangeEmailServiceParamsDto = TestUtils.DTOFactory({
+			accountId: 1,
+			newEmail: 'newexample@gmail.com',
+		});
 
-		const uuid = TestUtils.accountTests.UUIDFactory([
+		const uuid = TestUtils.UUIDFactory([
 			'1-uuid-uuid-uuid-uuid',
 			'2-uuid-uuid-uuid-uuid',
 			'3-uuid-uuid-uuid-uuid',
@@ -471,7 +462,7 @@ describe('AccountsService', () => {
 		const conflictKeys = ['email-changing:1:1', 'email-changing:1:2', 'email-changing:1:3'];
 
 		it.each(forceInfoCases)('should return basic return', async forceInfoCase => {
-			const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+			const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCase));
 
 			const initAccount = TestUtils.accountTests.dataFactory({
 				id: RedisData.accountData.id,
@@ -519,7 +510,7 @@ describe('AccountsService', () => {
 		it.each(forceInfoCases)(
 			'should return bad request exception: Email changing undefined',
 			async forceInfoCases => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCases));
+				const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCases));
 
 				mockRedisClient.get.mockResolvedValueOnce(null);
 
@@ -541,7 +532,7 @@ describe('AccountsService', () => {
 		it.each(forceInfoCases)(
 			'should return bad request exception: Email changing undefined',
 			async forceInfoCases => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCases));
+				const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCases));
 
 				const conflictAccount = TestUtils.accountTests.dataFactory({
 					email: RedisData.accountData.newEmail,
@@ -569,7 +560,7 @@ describe('AccountsService', () => {
 		);
 
 		it('should return unauthorized exception: Invalid token', async () => {
-			const dto = TestUtils.accountTests.DTOFactory(badTokenDto);
+			const dto = TestUtils.DTOFactory(badTokenDto);
 
 			mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
 			mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
@@ -597,7 +588,7 @@ describe('AccountsService', () => {
 		it.each(forceInfoCases)(
 			'should return not found exception: Account undefined',
 			async forceInfoCases => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCases));
+				const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCases));
 
 				mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
 				mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
@@ -635,12 +626,11 @@ describe('AccountsService', () => {
 	});
 
 	describe('newChangePassword', () => {
-		const dto: AccountTypes.AccountNewChangePasswordServiceParamsDto =
-			TestUtils.accountTests.DTOFactory({
-				accountId: 1,
-			});
+		const dto: AccountTypes.AccountNewChangePasswordServiceParamsDto = TestUtils.DTOFactory({
+			accountId: 1,
+		});
 
-		const uuid = TestUtils.accountTests.UUIDFactory([
+		const uuid = TestUtils.UUIDFactory([
 			'1-uuid-uuid-uuid-uuid',
 			'2-uuid-uuid-uuid-uuid',
 			'3-uuid-uuid-uuid-uuid',
@@ -783,7 +773,7 @@ describe('AccountsService', () => {
 		const jsonRedisData = JSON.stringify(RedisData);
 
 		it.each(forceInfoCases)('should return basic return', async forceInfoCase => {
-			const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+			const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCase));
 			let initAccount: TestAccountData;
 
 			if (dto.force) {
@@ -835,7 +825,7 @@ describe('AccountsService', () => {
 		it.each(forceInfoCases)(
 			'should return not found exception: Account undefined',
 			async forceInfoCases => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCases));
+				const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCases));
 
 				if (dto.force) mockAccountRepository.getByPk.mockResolvedValueOnce(null);
 				else {
@@ -863,7 +853,7 @@ describe('AccountsService', () => {
 		);
 
 		it('should return not found exception: Changing password session undefined', async () => {
-			const dto = TestUtils.accountTests.DTOFactory({ ...commonInfo, ...unforcedDto });
+			const dto = TestUtils.DTOFactory({ ...commonInfo, ...unforcedDto });
 
 			mockRedisClient.get.mockResolvedValueOnce(null);
 
@@ -882,7 +872,7 @@ describe('AccountsService', () => {
 		});
 
 		it('should return unauthorized exception: Invalid token', async () => {
-			const dto = TestUtils.accountTests.DTOFactory(badTokenDto);
+			const dto = TestUtils.DTOFactory(badTokenDto);
 			const initAccount = TestUtils.accountTests.dataFactory({ id: RedisData.accountId });
 
 			mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
@@ -908,20 +898,19 @@ describe('AccountsService', () => {
 	});
 
 	describe('registerEmailConfirm', () => {
-		const dto: AccountTypes.AccountNewConfirmServiceParamsDto =
-			TestUtils.accountTests.DTOFactory({
-				accountData: {
-					birthDate: '2008-04-02',
-					email: 'test@example.com',
-					name: 'Test User',
-					password: 'password123',
-					type: AccountTypes.AccountType.CUSTOMER,
-				},
-			});
+		const dto: AccountTypes.AccountNewConfirmServiceParamsDto = TestUtils.DTOFactory({
+			accountData: {
+				birthDate: '2008-04-02',
+				email: 'test@example.com',
+				name: 'Test User',
+				password: 'password123',
+				type: AccountTypes.AccountType.CUSTOMER,
+			},
+		});
 
 		const hashedPassword = 'hashedPassword';
 
-		const uuid = TestUtils.accountTests.UUIDFactory([
+		const uuid = TestUtils.UUIDFactory([
 			'1-uuid-uuid-uuid-uuid',
 			'2-uuid-uuid-uuid-uuid',
 			'3-uuid-uuid-uuid-uuid',
@@ -1070,7 +1059,7 @@ describe('AccountsService', () => {
 		const jsonRedisData = JSON.stringify(RedisData);
 
 		it.each(forceInfoCases)('should return basic return', async forceInfoCase => {
-			const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+			const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCase));
 
 			const newAccount = TestUtils.accountTests.dataFactory({ ...RedisData.accountData });
 			const newAccountMocked = newAccount.toMock();
@@ -1115,7 +1104,7 @@ describe('AccountsService', () => {
 		it.each(forceInfoCases)(
 			'should return bad request exception: Email confirmation undefined or expired',
 			async forceInfoCase => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+				const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCase));
 
 				mockRedisClient.get.mockResolvedValueOnce(null);
 
@@ -1137,7 +1126,7 @@ describe('AccountsService', () => {
 		);
 
 		it('should return unauthorized exception: Invalid token', async () => {
-			const dto = TestUtils.accountTests.DTOFactory(badCommonInfo);
+			const dto = TestUtils.DTOFactory(badCommonInfo);
 
 			mockRedisClient.get.mockResolvedValueOnce(jsonRedisData);
 			mockCryptoWrapper.compareToken.mockReturnValueOnce(false);
@@ -1161,7 +1150,7 @@ describe('AccountsService', () => {
 		it.each(forceInfoCases)(
 			'should return conflict exception: Account with same email already exist',
 			async forceInfoCase => {
-				const dto = TestUtils.accountTests.DTOFactory(dtoGenerate(forceInfoCase));
+				const dto = TestUtils.DTOFactory(dtoGenerate(forceInfoCase));
 
 				const conflictAccount = TestUtils.accountTests.dataFactory({
 					email: RedisData.accountData.email,
@@ -1195,5 +1184,42 @@ describe('AccountsService', () => {
 				expect(mockAccountRepository.create).not.toHaveBeenCalled();
 			},
 		);
+	});
+
+	describe('check', () => {
+		const dto: AccountTypes.AccountCheckServiceParamsDto = TestUtils.DTOFactory({
+			accountId: 1,
+		});
+
+		it('should return basic return and result true', async () => {
+			const foundAccount = TestUtils.accountTests.dataFactory({
+				id: dto.accountId,
+			});
+			const foundAccountMocked = foundAccount.toMock();
+
+			mockAccountRepository.getByPk.mockResolvedValueOnce(foundAccountMocked);
+
+			const result = await service.check(dto);
+
+			expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+
+			expect(result).toEqual({
+				context: `Account with ID ${dto.accountId} was checked`,
+				result: true,
+			});
+		});
+
+		it('should return basic return and result false', async () => {
+			mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+
+			const result = await service.check(dto);
+
+			expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+
+			expect(result).toEqual({
+				context: `Account with ID ${dto.accountId} was checked`,
+				result: false,
+			});
+		});
 	});
 });

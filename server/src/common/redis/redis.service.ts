@@ -7,6 +7,7 @@ export enum Type {
 	EMAIL_CONFIRM = 'email-confirmation',
 	EMAIL_CHANGING = 'email-changing',
 	PASSWORD_CHANGING = 'password-changing',
+	SESSION = 'session',
 }
 
 @Injectable()

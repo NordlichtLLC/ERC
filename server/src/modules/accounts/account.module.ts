@@ -10,5 +10,6 @@ import { AccountsRepository } from './repositories/account.repository.ts';
 	imports: [SequelizeModule.forFeature([Account])],
 	controllers: [AccountController],
 	providers: [AccountsService, AccountsRepository],
+	exports: [AccountsService],
 })
 export class AccountModule {}

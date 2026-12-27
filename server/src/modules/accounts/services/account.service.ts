@@ -415,4 +415,15 @@ export class AccountsService {
 
 		return { context: `Account with ID ${foundAccount.id} has changed its info` };
 	}
+
+	async check(
+		dto: AccountTypes.AccountCheckServiceParamsDto,
+	): Promise<AccountTypes.AccountCheckServiceMetaDto> {
+		const foundAccount = await this.AccountsRepository.getByPk(dto.accountId);
+
+		return {
+			context: `Account with ID ${dto.accountId} was checked`,
+			result: Boolean(foundAccount),
+		};
+	}
 }
