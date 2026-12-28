@@ -8,7 +8,7 @@ export enum AccountType {
 	OTHER = 'other',
 }
 
-export type AccountGetOneBy = 'id';
+export type AccountGetOneBy = 'id' | 'email';
 
 export enum InfoType {
 	PUBLIC = 'public',
@@ -64,18 +64,29 @@ export interface AccountNewConfirmServiceMetaDto {
 	context: string;
 }
 
-export interface AccountGetOneServiceParamsDto {
-	executerId: number;
-	by?: AccountGetOneBy;
-	subjectId: number;
-	hiddenInfo?: {
-		password?: boolean;
-		isBlocked?: boolean;
-	};
-}
+export type AccountGetOneServiceParamsDto =
+	| {
+			executerId?: number | undefined | null;
+			by: 'id';
+			subjectByInfo: number;
+			hiddenInfo?: {
+				password?: boolean;
+				isBlocked?: boolean;
+			};
+	  }
+	| {
+			executerId?: number | undefined | null;
+			by: 'email';
+			subjectByInfo: string;
+			hiddenInfo?: {
+				password?: boolean;
+				isBlocked?: boolean;
+			};
+	  };
 export interface AccountGetOneServiceMetaDto {
 	context: string;
 	container: {
+		id: number;
 		email: string;
 		name: string;
 		password?: string;
@@ -163,6 +174,15 @@ export interface AccountCheckServiceParamsDto {
 	accountId: number;
 }
 export interface AccountCheckServiceMetaDto {
+	context: string;
+	result: boolean;
+}
+
+export interface AccountPasswordCompareParamsDto {
+	accountId: number;
+	password: string;
+}
+export interface AccountPasswordCompareMetaDto {
 	context: string;
 	result: boolean;
 }
