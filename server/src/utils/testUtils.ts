@@ -191,6 +191,12 @@ class E2E_AccountTests {
 	}
 }
 
+type Combination<T extends OptionalFieldsMatrix> = {
+	[K in keyof T as undefined extends T[K][number] ? K : never]?: Exclude<T[K][number], undefined>;
+} & {
+	[K in keyof T as undefined extends T[K][number] ? never : K]: T[K][number];
+};
+
 export class TestUtils {
 	static readonly accountTests = new AccountTests();
 	static readonly sessionTests = new SessionTests();
@@ -206,14 +212,10 @@ export class TestUtils {
 		return uuid;
 	}
 
-	static getAllOptionsCases<T extends OptionalFieldsMatrix>(
-		matrix: T,
-	): Array<{ [K in keyof T]?: T[K][number] }> {
-		type Combination = { [K in keyof T]?: T[K][number] };
-
+	static getAllOptionsCases<T extends OptionalFieldsMatrix>(matrix: T): Array<Combination<T>> {
 		const keys = Object.keys(matrix) as Array<keyof T>;
 
-		let combinations: Combination[] = [{}];
+		let combinations: Combination<T>[] = [{} as Combination<T>];
 
 		for (const key of keys) {
 			const values = matrix[key];
