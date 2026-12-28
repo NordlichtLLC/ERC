@@ -3,9 +3,17 @@ export interface SessionControllerResponse {
 	context: string;
 }
 
-export interface SessionCreateServiceParamsDto {
-	accountId: number;
-}
+export type SessionCreateServiceParamsDto =
+	| {
+			accountId: number;
+			by: 'id';
+			password: string;
+	  }
+	| {
+			by: 'email';
+			accountEmail: string;
+			password: string;
+	  };
 export interface SessionCreateServiceMetaDto {
 	context: string;
 	container: {
@@ -29,3 +37,5 @@ export interface SessionDisconnectServiceParamsDto {
 export interface SessionDisconnectServiceMetaDto {
 	context: string;
 }
+
+export type SessionSignInControllerResponseDto = SessionControllerResponse;

@@ -55,12 +55,11 @@ describe('AccountsService', () => {
 	});
 
 	describe('create', () => {
-		const dto: SessionTypes.SessionCreateServiceParamsDto = TestUtils.DTOFactory({
-			accountId: 1,
-		});
-
 		const key = 'Test Key';
 		const hashedKey = 'Test Hashed Key';
+		const accountId = 1;
+		const accountEmail = 'test@example.com';
+		const password = 'Test password';
 
 		const uuid = TestUtils.UUIDFactory([
 			'1-uuid-uuid-uuid-uuid',
@@ -70,78 +69,220 @@ describe('AccountsService', () => {
 
 		const loadData: DTO.SessionRedisDataDto = {
 			sessionKey: hashedKey,
-			userId: dto.accountId,
+			userId: accountId,
 		};
 
 		const jsonLoadData = JSON.stringify(loadData);
 		const daysTTL = 30;
 
-		it('should return basic return and session origin info', async () => {
-			const dto: SessionTypes.SessionCreateServiceParamsDto = TestUtils.DTOFactory({
-				accountId: 1,
-			});
-
-			const readyId = `${RedisKeyType.SESSION}:${dto.accountId}:${uuid[2]}`;
-
-			mockAccountsService.check.mockResolvedValueOnce({ context: 'test', result: true });
-
-			mockCryptoWrapper.getToken.mockReturnValueOnce(key);
-			mockCryptoWrapper.getHashedToken.mockReturnValueOnce(hashedKey);
-
-			mockCryptoWrapper.getUUID
-				.mockReturnValueOnce(uuid[0]!)
-				.mockReturnValueOnce(uuid[1]!)
-				.mockReturnValueOnce(uuid[2]!);
-
-			mockRedisClient.get
-				.mockResolvedValueOnce('occupied')
-				.mockResolvedValueOnce('occupied')
-				.mockResolvedValueOnce(null);
-
-			const result = await service.create(dto);
-
-			expect(mockAccountsService.check).toHaveBeenCalledWith(dto);
-
-			expect(mockCryptoWrapper.getToken).toHaveBeenCalled();
-			expect(mockCryptoWrapper.getHashedToken).toHaveBeenCalledWith(key);
-
-			expect(mockRedisClient.get).toHaveBeenCalledTimes(uuid.length);
-			expect(mockRedisClient.get).toHaveBeenLastCalledWith(readyId);
-
-			expect(mockRedisClient.set as jest.Mock).toHaveBeenCalledWith(
-				readyId,
-				jsonLoadData,
-				'EX',
-				60 * 60 * 24 * daysTTL,
-			);
-
-			expect(result).toEqual({
-				context: `New auth session has been created for user with ID ${dto.accountId}`,
-				container: {
-					originSessionKey: key,
-					sessionId: readyId,
-				},
-			});
+		const optionalFieldsCases = TestUtils.getAllOptionsCases({
+			testDataVariant: [
+				{ by: 'id', accountId },
+				{ by: 'email', accountEmail },
+			],
 		});
 
-		it('should return not found exception: Account undefined', async () => {
-			const dto: SessionTypes.SessionCreateServiceParamsDto = TestUtils.DTOFactory({
-				accountId: 1,
-			});
-
-			mockAccountsService.check.mockResolvedValueOnce({ context: 'test', result: false });
-
-			await expect(service.create(dto)).rejects.toThrow(
-				new HttpException('Account undefined', HttpStatus.NOT_FOUND),
-			);
-
-			expect(mockAccountsService.check).toHaveBeenCalledWith(dto);
-
-			expect(mockCryptoWrapper.getToken).not.toHaveBeenCalled();
-			expect(mockCryptoWrapper.getHashedToken).not.toHaveBeenCalled();
-			expect(mockRedisClient.get).not.toHaveBeenCalled();
-			expect(mockRedisClient.set).not.toHaveBeenCalled();
+		const idDto: SessionTypes.SessionCreateServiceParamsDto = TestUtils.DTOFactory({
+			password,
+			by: 'id',
+			accountId,
 		});
+
+		const emailDto: SessionTypes.SessionCreateServiceParamsDto = TestUtils.DTOFactory({
+			password,
+			by: 'email',
+			accountEmail,
+		});
+
+		it.each(optionalFieldsCases)(
+			'should return basic return and session origin info',
+			async optionalFieldsCase => {
+				if (optionalFieldsCase.testDataVariant.by === 'id') {
+					mockAccountsService.check.mockResolvedValueOnce({ context: '', result: true });
+				} else if (optionalFieldsCase.testDataVariant.by === 'email') {
+					const foundAccount = TestUtils.accountTests.dataFactory({
+						id: accountId,
+						email: accountEmail,
+					});
+					const foundAccountMocked = foundAccount.toMock();
+
+					mockAccountsService.getOne.mockResolvedValueOnce({
+						context: '',
+						container: foundAccountMocked,
+					});
+				} else {
+					throw new HttpException(
+						'This test session creation type is not handled',
+						HttpStatus.INTERNAL_SERVER_ERROR,
+					);
+				}
+
+				mockAccountsService.passwordCompare.mockResolvedValueOnce({
+					context: '',
+					result: true,
+				});
+
+				const readyId = `${RedisKeyType.SESSION}:${accountId}:${uuid[2]}`;
+
+				mockCryptoWrapper.getToken.mockReturnValueOnce(key);
+				mockCryptoWrapper.getHashedToken.mockReturnValueOnce(hashedKey);
+
+				mockCryptoWrapper.getUUID
+					.mockReturnValueOnce(uuid[0]!)
+					.mockReturnValueOnce(uuid[1]!)
+					.mockReturnValueOnce(uuid[2]!);
+
+				mockRedisClient.get
+					.mockResolvedValueOnce('occupied')
+					.mockResolvedValueOnce('occupied')
+					.mockResolvedValueOnce(null);
+
+				let result: SessionTypes.SessionCreateServiceMetaDto;
+
+				if (optionalFieldsCase.testDataVariant.by === 'id')
+					result = await service.create(idDto);
+				else if (optionalFieldsCase.testDataVariant.by === 'email')
+					result = await service.create(emailDto);
+				else
+					throw new HttpException(
+						'This test session creation type is not handled',
+						HttpStatus.INTERNAL_SERVER_ERROR,
+					);
+
+				if (optionalFieldsCase.testDataVariant.by === 'id')
+					expect(mockAccountsService.check).toHaveBeenCalledWith({
+						accountId: idDto.accountId,
+					});
+				if (optionalFieldsCase.testDataVariant.by === 'email')
+					expect(mockAccountsService.getOne).toHaveBeenCalledWith({
+						by: 'email',
+						subjectByInfo: accountEmail,
+					});
+
+				expect(mockAccountsService.passwordCompare).toHaveBeenCalledWith({
+					password,
+					accountId,
+				});
+
+				expect(mockCryptoWrapper.getToken).toHaveBeenCalled();
+				expect(mockCryptoWrapper.getHashedToken).toHaveBeenCalledWith(key);
+
+				expect(mockRedisClient.get).toHaveBeenCalledTimes(uuid.length);
+				expect(mockRedisClient.get).toHaveBeenLastCalledWith(readyId);
+
+				expect(mockRedisClient.set as jest.Mock).toHaveBeenCalledWith(
+					readyId,
+					jsonLoadData,
+					'EX',
+					60 * 60 * 24 * daysTTL,
+				);
+
+				expect(result).toEqual({
+					context: `New auth session has been created for user with ID ${accountId}`,
+					container: {
+						originSessionKey: key,
+						sessionId: readyId,
+					},
+				});
+			},
+		);
+
+		it.each(optionalFieldsCases)(
+			'should return not found exception: Account undefined',
+			async optionalFieldsCase => {
+				if (optionalFieldsCase.testDataVariant.by === 'id') {
+					mockAccountsService.check.mockResolvedValueOnce({ context: '', result: false });
+
+					await expect(service.create(idDto)).rejects.toThrow(
+						new HttpException('Account undefined', HttpStatus.NOT_FOUND),
+					);
+
+					expect(mockAccountsService.check).toHaveBeenCalledWith({
+						accountId: idDto.accountId,
+					});
+				} else if (optionalFieldsCase.testDataVariant.by === 'email') {
+					await expect(service.create(emailDto)).rejects.toThrow(
+						new HttpException('Account undefined', HttpStatus.NOT_FOUND),
+					);
+
+					expect(mockAccountsService.getOne).toHaveBeenCalledWith({
+						by: 'email',
+						subjectByInfo: emailDto.accountEmail,
+					});
+				} else {
+					throw new HttpException(
+						'This test session creation type is not handled',
+						HttpStatus.INTERNAL_SERVER_ERROR,
+					);
+				}
+
+				expect(mockAccountsService.passwordCompare).not.toHaveBeenCalled();
+				expect(mockCryptoWrapper.getToken).not.toHaveBeenCalled();
+				expect(mockCryptoWrapper.getHashedToken).not.toHaveBeenCalled();
+				expect(mockRedisClient.get).not.toHaveBeenCalled();
+				expect(mockRedisClient.set).not.toHaveBeenCalled();
+			},
+		);
+
+		it.each(optionalFieldsCases)(
+			'should return unauthorized exception: Password is incorrect',
+			async optionalFieldsCase => {
+				mockAccountsService.passwordCompare.mockResolvedValueOnce({
+					context: '',
+					result: false,
+				});
+
+				if (optionalFieldsCase.testDataVariant.by === 'id') {
+					mockAccountsService.check.mockResolvedValueOnce({ context: '', result: true });
+
+					await expect(service.create(idDto)).rejects.toThrow(
+						new HttpException('Password is incorrect', HttpStatus.UNAUTHORIZED),
+					);
+
+					expect(mockAccountsService.check).toHaveBeenCalledWith({
+						accountId: idDto.accountId,
+					});
+					expect(mockAccountsService.passwordCompare).toHaveBeenCalledWith({
+						accountId: idDto.accountId,
+						password: idDto.password,
+					});
+				} else if (optionalFieldsCase.testDataVariant.by === 'email') {
+					const foundAccount = TestUtils.accountTests.dataFactory({
+						id: accountId,
+						email: accountEmail,
+					});
+					const foundAccountMocked = foundAccount.toMock();
+
+					mockAccountsService.getOne.mockResolvedValueOnce({
+						context: '',
+						container: foundAccountMocked,
+					});
+
+					await expect(service.create(emailDto)).rejects.toThrow(
+						new HttpException('Password is incorrect', HttpStatus.UNAUTHORIZED),
+					);
+
+					expect(mockAccountsService.getOne).toHaveBeenCalledWith({
+						by: 'email',
+						subjectByInfo: emailDto.accountEmail,
+					});
+					expect(mockAccountsService.passwordCompare).toHaveBeenCalledWith({
+						accountId,
+						password: emailDto.password,
+					});
+				} else {
+					throw new HttpException(
+						'This test session creation type is not handled',
+						HttpStatus.INTERNAL_SERVER_ERROR,
+					);
+				}
+
+				expect(mockCryptoWrapper.getToken).not.toHaveBeenCalled();
+				expect(mockCryptoWrapper.getHashedToken).not.toHaveBeenCalled();
+				expect(mockRedisClient.get).not.toHaveBeenCalled();
+				expect(mockRedisClient.set).not.toHaveBeenCalled();
+			},
+		);
 	});
 
 	describe('compare', () => {

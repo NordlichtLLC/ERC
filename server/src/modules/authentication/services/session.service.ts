@@ -18,8 +18,34 @@ export class SessionsService {
 	async create(
 		dto: SessionTypes.SessionCreateServiceParamsDto,
 	): Promise<SessionTypes.SessionCreateServiceMetaDto> {
-		const foundAccount = (await this.accountService.check(dto)).result;
-		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
+		let accountId: number;
+
+		if (dto.by === 'id') {
+			const foundAccount = (await this.accountService.check({ accountId: dto.accountId }))
+				.result;
+			if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
+
+			accountId = dto.accountId;
+		} else if (dto.by === 'email') {
+			const foundAccount = await this.accountService.getOne({
+				by: 'email',
+				subjectByInfo: dto.accountEmail,
+			});
+			if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
+
+			accountId = foundAccount.container.id;
+		} else {
+			throw new HttpException(
+				'This session creation type is not handled',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
+		}
+
+		const compareResult = (
+			await this.accountService.passwordCompare({ accountId, password: dto.password })
+		).result;
+		if (!compareResult)
+			throw new HttpException('Password is incorrect', HttpStatus.UNAUTHORIZED);
 
 		const sessionKey = this.cryptoWrapper.getToken();
 		const hashedSessionKey = this.cryptoWrapper.getHashedToken(sessionKey);
@@ -31,15 +57,15 @@ export class SessionsService {
 			uuid = this.cryptoWrapper.getUUID();
 			sessionConflict = await this.redisService
 				.getClient()
-				.get(`${RedisKeyType.SESSION}:${dto.accountId}:${uuid}`);
+				.get(`${RedisKeyType.SESSION}:${accountId}:${uuid}`);
 		} while (sessionConflict !== null);
 
 		const loadData: DTO.SessionRedisDataDto = {
 			sessionKey: hashedSessionKey,
-			userId: dto.accountId,
+			userId: accountId,
 		};
 
-		const readyId = `${RedisKeyType.SESSION}:${dto.accountId}:${uuid}`;
+		const readyId = `${RedisKeyType.SESSION}:${accountId}:${uuid}`;
 		const jsonLoadData = JSON.stringify(loadData);
 		const daysTTL = 30;
 
@@ -48,7 +74,7 @@ export class SessionsService {
 			.set(readyId, jsonLoadData, 'EX', 60 * 60 * 24 * daysTTL);
 
 		return {
-			context: `New auth session has been created for user with ID ${dto.accountId}`,
+			context: `New auth session has been created for user with ID ${accountId}`,
 			container: { originSessionKey: sessionKey, sessionId: readyId },
 		};
 	}
