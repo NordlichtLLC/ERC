@@ -14,6 +14,7 @@ import type { Redis } from 'ioredis';
 
 import { AccountsService } from '../services/account.service.ts';
 import { CryptoWrapperService } from '../../../common/cryptoWrapper/cryptoWrapper.service.ts';
+import type { Account } from '../models/account.model.ts';
 
 const mockAccountRepository = jest.mocked(mock<AccountsRepository>());
 const mockMailService = jest.mocked(mock<MailService>());
@@ -112,51 +113,75 @@ describe('AccountsService', () => {
 	});
 
 	describe('getOne', () => {
-		type AccountHiddenInfoCase = {
-			hiddenInfo: NonNullable<AccountTypes.AccountGetOneServiceParamsDto['hiddenInfo']>;
-		};
-
-		const commonDtoData = {
+		const commonIdDtoData = {
 			executerId: 1,
-			subjectId: 2,
-			by: 'id',
+			subjectByInfo: 2,
 		} as const;
 
-		const AccountHiddenInfoCases: AccountHiddenInfoCase[] = [
-			{
-				hiddenInfo: { isBlocked: false, password: true },
-			},
-			{
-				hiddenInfo: { isBlocked: true, password: true },
-			},
-			{
-				hiddenInfo: { isBlocked: true, password: false },
-			},
-			{
-				hiddenInfo: { isBlocked: false, password: false },
-			},
-		];
+		const commonEmailDtoData = {
+			executerId: 1,
+			subjectByInfo: 'test@example.com',
+		} as const;
+
+		const optionalFiledsCases = TestUtils.getAllOptionsCases({
+			hiddenInfo: TestUtils.getAllOptionsCases({
+				isBlocked: [false, true],
+				password: [true, false],
+			}),
+			by: ['id', 'email'] as const,
+		});
 
 		const dtoGenerate = (
-			hiddenInfo: AccountHiddenInfoCase['hiddenInfo'],
+			optionalFields: (typeof optionalFiledsCases)[number],
 		): AccountTypes.AccountGetOneServiceParamsDto => {
-			return {
-				...commonDtoData,
-				hiddenInfo,
-			};
+			switch (optionalFields.by) {
+				case 'email':
+					return {
+						...commonEmailDtoData,
+						...optionalFields,
+						by: 'email',
+						subjectByInfo: 'test@example.com',
+					};
+				case 'id':
+					return {
+						...commonIdDtoData,
+						...optionalFields,
+						by: 'id',
+						subjectByInfo: 2,
+					};
+			}
 		};
 
-		it.each(AccountHiddenInfoCases)(
+		it.each(optionalFiledsCases)(
 			'should return basic return and container of data',
-			async ({ hiddenInfo }) => {
-				const dto = TestUtils.DTOFactory(dtoGenerate(hiddenInfo));
+			async optionaFieldCase => {
+				const dto = TestUtils.DTOFactory(dtoGenerate(optionaFieldCase));
 
-				const foundAccount = TestUtils.accountTests.dataFactory({ id: dto.subjectId });
-				const foundAccountMocked = foundAccount.toMock();
+				let foundAccountMocked: Account;
 
-				mockAccountRepository.getByPk.mockResolvedValueOnce(foundAccountMocked);
+				if (dto.by === 'id') {
+					const foundAccount = TestUtils.accountTests.dataFactory({
+						id: dto.subjectByInfo,
+					});
+					foundAccountMocked = foundAccount.toMock();
 
-				const fileds = TestUtils.accountTests.optionalFieldsFactory(
+					mockAccountRepository.getByPk.mockResolvedValueOnce(foundAccountMocked);
+				} else if (dto.by === 'email') {
+					const foundAccount = TestUtils.accountTests.dataFactory({
+						id: commonIdDtoData.subjectByInfo,
+						email: dto.subjectByInfo,
+					});
+					foundAccountMocked = foundAccount.toMock();
+
+					mockAccountRepository.getByEmail.mockResolvedValueOnce(foundAccountMocked);
+				} else {
+					throw new HttpException(
+						'Specified "By" argument is not handled',
+						HttpStatus.INTERNAL_SERVER_ERROR,
+					);
+				}
+
+				const fields = TestUtils.accountTests.optionalFieldsFactory(
 					{
 						email: foundAccountMocked.email,
 						name: foundAccountMocked.name,
@@ -164,13 +189,14 @@ describe('AccountsService', () => {
 						type: foundAccountMocked.type,
 						password: foundAccountMocked.password,
 						isBlocked: foundAccountMocked.isBlocked,
+						id: foundAccountMocked.id,
 					},
 					['password', 'isBlocked'],
 				);
 
-				const optionalFields = fileds.getFieldsWithOptions({
-					password: hiddenInfo?.password ?? false,
-					isBlocked: hiddenInfo?.isBlocked ?? false,
+				const optionalFields = fields.getFieldsWithOptions({
+					password: optionaFieldCase.hiddenInfo.password ?? false,
+					isBlocked: optionaFieldCase.hiddenInfo.isBlocked ?? false,
 				});
 
 				const result = await service.getOne(dto);
@@ -178,27 +204,40 @@ describe('AccountsService', () => {
 				expect(result).toEqual({
 					context: 'Account 2 has been retrieved by user with id 1',
 					container: {
-						...fileds.getFields(),
+						...fields.getFields(),
 						...optionalFields,
 					},
 				});
 
-				expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.subjectId);
+				if (dto.by === 'id')
+					expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.subjectByInfo);
+				if (dto.by === 'email')
+					expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(
+						dto.subjectByInfo,
+					);
 			},
 		);
 
-		it.each(AccountHiddenInfoCases)(
+		it.each(optionalFiledsCases)(
 			'should return not found exception: Account undefined',
-			async ({ hiddenInfo }) => {
-				const dto = TestUtils.DTOFactory(dtoGenerate(hiddenInfo));
+			async optionalFieldsCase => {
+				const dto = TestUtils.DTOFactory(dtoGenerate(optionalFieldsCase));
 
-				mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+				if (dto.by === 'id') mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+
+				if (dto.by === 'email')
+					mockAccountRepository.getByEmail.mockResolvedValueOnce(null);
 
 				await expect(service.getOne(dto)).rejects.toThrow(
 					new HttpException('Account undefined', HttpStatus.NOT_FOUND),
 				);
 
-				expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.subjectId);
+				if (dto.by === 'id')
+					expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.subjectByInfo);
+				if (dto.by === 'email')
+					expect(mockAccountRepository.getByEmail).toHaveBeenCalledWith(
+						dto.subjectByInfo,
+					);
 			},
 		);
 	});
@@ -1191,35 +1230,72 @@ describe('AccountsService', () => {
 			accountId: 1,
 		});
 
-		it('should return basic return and result true', async () => {
-			const foundAccount = TestUtils.accountTests.dataFactory({
-				id: dto.accountId,
+		const checkResults = [true, false];
+
+		it.each(checkResults)('should return basic return and result', async checkResult => {
+			if (checkResult) {
+				const foundAccount = TestUtils.accountTests.dataFactory({
+					id: dto.accountId,
+				});
+				const foundAccountMocked = foundAccount.toMock();
+
+				mockAccountRepository.getByPk.mockResolvedValueOnce(foundAccountMocked);
+			} else {
+				mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+			}
+
+			const result = await service.check(dto);
+
+			expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+
+			expect(result).toEqual({
+				context: `Account with ID ${dto.accountId} was checked`,
+				result: checkResult,
 			});
+		});
+	});
+
+	describe('passwordCompare', () => {
+		const dto: AccountTypes.AccountPasswordCompareParamsDto = TestUtils.DTOFactory({
+			accountId: 1,
+			password: 'test password',
+		});
+
+		const compareResults = [true, false];
+
+		it.each(compareResults)('should return basic return and result', async compareResult => {
+			const foundAccount = TestUtils.accountTests.dataFactory({ id: dto.accountId });
 			const foundAccountMocked = foundAccount.toMock();
 
 			mockAccountRepository.getByPk.mockResolvedValueOnce(foundAccountMocked);
+			mockCryptoWrapper.compareBcryptHash.mockResolvedValueOnce(compareResult);
 
-			const result = await service.check(dto);
+			const result = await service.passwordCompare(dto);
 
 			expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+			expect(mockCryptoWrapper.compareBcryptHash).toHaveBeenCalledWith(
+				foundAccount.password,
+				dto.password,
+			);
 
 			expect(result).toEqual({
-				context: `Account with ID ${dto.accountId} was checked`,
-				result: true,
+				context: `Compared password for account with ID ${dto.accountId}`,
+				result: compareResult,
 			});
 		});
 
-		it('should return basic return and result false', async () => {
-			mockAccountRepository.getByPk.mockResolvedValueOnce(null);
+		it.each(compareResults)(
+			'should return not found exception: Account undefined',
+			async () => {
+				mockAccountRepository.getByPk.mockResolvedValueOnce(null);
 
-			const result = await service.check(dto);
+				await expect(service.passwordCompare(dto)).rejects.toThrow(
+					new HttpException('Account undefined', HttpStatus.NOT_FOUND),
+				);
 
-			expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
-
-			expect(result).toEqual({
-				context: `Account with ID ${dto.accountId} was checked`,
-				result: false,
-			});
-		});
+				expect(mockAccountRepository.getByPk).toHaveBeenCalledWith(dto.accountId);
+				expect(mockCryptoWrapper.compareBcryptHash).not.toHaveBeenCalled();
+			},
+		);
 	});
 });

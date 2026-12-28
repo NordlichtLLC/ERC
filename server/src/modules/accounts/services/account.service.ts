@@ -127,12 +127,14 @@ export class AccountsService {
 	async getOne(
 		dto: AccountTypes.AccountGetOneServiceParamsDto,
 	): Promise<AccountTypes.AccountGetOneServiceMetaDto> {
-		const by = dto.by ?? 'id';
 		let foundAccount: Account | null;
 
-		switch (by) {
+		switch (dto.by) {
 			case 'id':
-				foundAccount = await this.AccountsRepository.getByPk(dto.subjectId);
+				foundAccount = await this.AccountsRepository.getByPk(dto.subjectByInfo);
+				break;
+			case 'email':
+				foundAccount = await this.AccountsRepository.getByEmail(dto.subjectByInfo);
 				break;
 			default: {
 				throw new HttpException(
@@ -145,8 +147,9 @@ export class AccountsService {
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
 		return {
-			context: `Account ${dto.subjectId} has been retrieved by user with id ${dto.executerId}`,
+			context: `Account ${foundAccount.id} has been retrieved by user with id ${dto.executerId ?? 'SERVICE'}`,
 			container: {
+				id: foundAccount.id,
 				email: foundAccount.email,
 				name: foundAccount.name,
 				birthDate: foundAccount.birthDate,
@@ -424,6 +427,23 @@ export class AccountsService {
 		return {
 			context: `Account with ID ${dto.accountId} was checked`,
 			result: Boolean(foundAccount),
+		};
+	}
+
+	async passwordCompare(
+		dto: AccountTypes.AccountPasswordCompareParamsDto,
+	): Promise<AccountTypes.AccountPasswordCompareMetaDto> {
+		const foundAccount = await this.AccountsRepository.getByPk(dto.accountId);
+		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
+
+		const compareResult = await this.CryptoWrapper.compareBcryptHash(
+			foundAccount.password,
+			dto.password,
+		);
+
+		return {
+			context: `Compared password for account with ID ${dto.accountId}`,
+			result: compareResult,
 		};
 	}
 }

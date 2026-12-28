@@ -79,7 +79,12 @@ export class AccountController {
 
 		const hiddenInfo = getPrivacyInfoByPolicy(infoType);
 
-		const meta = await this.AccountsService.getOne({ executerId, subjectId, hiddenInfo });
+		const meta = await this.AccountsService.getOne({
+			executerId,
+			by: 'id',
+			subjectByInfo: subjectId,
+			hiddenInfo,
+		});
 
 		const packed = ReturnDataFactory.pack(
 			{
