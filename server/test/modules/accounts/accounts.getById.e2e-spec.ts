@@ -54,6 +54,7 @@ describe('GET /byId/:infoType/:subjectId', () => {
 				name: subjectModelInstance.name,
 				birthDate: subjectModelInstance.birthDate,
 				type: subjectModelInstance.type,
+				id: subjectModelInstance.id,
 				...(hiddenInfo.password && { password: subjectModelInstance.password }),
 				...(hiddenInfo.isBlocked && { isBlocked: subjectModelInstance.isBlocked }),
 			},
