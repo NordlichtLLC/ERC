@@ -13,7 +13,7 @@ export class SessionController {
 
 	@Post()
 	async createSession(
-		@Body() dto: DTO.SessionSignInControllerDto,
+		@Body() dto: DTO.SessionCreateSessionControllerDto,
 		@Res({ passthrough: true }) response: Response,
 	): Promise<SessionTypes.SessionSignInControllerResponseDto> {
 		const meta = await this.sessionsService.create({

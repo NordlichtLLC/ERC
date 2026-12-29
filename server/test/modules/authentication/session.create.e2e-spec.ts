@@ -11,7 +11,7 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 
 describe('POST /', () => {
 	const E2Econtext = useE2ETestContext();
-	
+
 	const optionalFieldsCases = [{ statusCode: true }, { statusCode: false }, {}];
 
 	const generalData = {
@@ -46,33 +46,48 @@ describe('POST /', () => {
 		});
 
 		const cookies = response.headers['set-cookie'];
-		if(!cookies) throw new HttpException('Cookie header undefined', HttpStatus.INTERNAL_SERVER_ERROR);
+		if (!cookies)
+			throw new HttpException('Cookie header undefined', HttpStatus.INTERNAL_SERVER_ERROR);
 
-		const extractedCookie = await CookieUtils.extract(cookies, 'session');
-		if(!extractedCookie) throw new HttpException('Session cookie undefined', HttpStatus.INTERNAL_SERVER_ERROR);
+		const extractedCookie = CookieUtils.extract(cookies, 'session');
+		if (!extractedCookie)
+			throw new HttpException('Session cookie undefined', HttpStatus.INTERNAL_SERVER_ERROR);
 
 		const handledSession = await CookieUtils.handle(extractedCookie, DTO.CookieSessionDataDto);
-		if(!handledSession) throw new HttpException('Session data in cookies was not validated', HttpStatus.INTERNAL_SERVER_ERROR);
+		if (!handledSession)
+			throw new HttpException(
+				'Session data in cookies was not validated',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
 
 		const attrCheckResult = CookieUtils.hasAttributes(cookies, 'session', [
-			'HttpOnly', 
-			'SameSite=Lax', 
+			'HttpOnly',
+			'SameSite=Lax',
 			'Path=/',
-			`Max-Age=${30*24*60*60}`
+			`Max-Age=${30 * 24 * 60 * 60}`,
 		]);
-		if(!attrCheckResult) throw new HttpException('Session cookies attributes check is not passed', HttpStatus.INTERNAL_SERVER_ERROR);
+		if (!attrCheckResult)
+			throw new HttpException(
+				'Session cookies attributes check is not passed',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
 
 		const secureCheckResult = CookieUtils.hasAttributes(cookies, 'session', ['Secure']);
-		if (process.env.APP_CONFIG_TYPE === 'production' && !secureCheckResult) 
-			throw new HttpException('Session cookies attributes check is not passed', HttpStatus.INTERNAL_SERVER_ERROR);
+		if (process.env.APP_CONFIG_TYPE === 'production' && !secureCheckResult)
+			throw new HttpException(
+				'Session cookies attributes check is not passed',
+				HttpStatus.INTERNAL_SERVER_ERROR,
+			);
 
-		const redisRecord = await E2Econtext.context.redisService.getClient().get(handledSession.sessionId);
-		const parsedRedisRecord = JSON.parse(redisRecord ?? '');
+		const redisRecord = await E2Econtext.context.redisService
+			.getClient()
+			.get(handledSession.sessionId);
+		const parsedRedisRecord: unknown = JSON.parse(redisRecord ?? '');
 
 		expect(parsedRedisRecord).toEqual({
 			sessionKey: E2Econtext.context.cryptoWrapper.getHashedToken(handledSession.sessionKey),
-			userId: modelInstance.id
-		})
+			userId: modelInstance.id,
+		});
 
 		TestUtils.e2e.expect.logger.info();
 	});
@@ -120,7 +135,7 @@ describe('POST /', () => {
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
 			...generalData,
 			...optionalField,
-			email: 123
+			email: 123,
 		});
 
 		const response = await request(E2Econtext.context.app.getHttpServer())

@@ -47,7 +47,7 @@ import { AuthenticationModule } from './modules/authentication/authentication.mo
 		RedisModule,
 		MailModule,
 		CryptoWrapperModule,
-		AuthenticationModule
+		AuthenticationModule,
 	],
 	controllers: [AppController],
 	providers: [AppService],

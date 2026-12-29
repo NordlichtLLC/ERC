@@ -11,12 +11,12 @@ export class SessionRedisDataDto {
 export class CookieSessionDataDto {
 	@IsString()
 	declare readonly sessionKey: string;
-	
+
 	@IsString()
 	declare readonly sessionId: string;
 }
 
-export class SessionSignInControllerDto {
+export class SessionCreateSessionControllerDto {
 	@IsString()
 	declare readonly email: string;
 
