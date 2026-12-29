@@ -110,17 +110,8 @@ class AccountTests {
 
 class SessionTests {}
 
-type OptionalFieldsMatrix = Record<string, readonly unknown[]>;
-
-class E2E_AccountTests {
-	private readonly sampleData: Types.AccountCreationAttrs = {
-		birthDate: '2008-04-01',
-		email: 'example@gmail.com',
-		name: 'Test name',
-		password: 'example',
-		type: Types.AccountType.CUSTOMER,
-		isBlocked: false,
-	};
+class E2E {
+	public accountTests = new E2E_AccountTests();
 
 	private loggerInfoSpy;
 	private loggerWarnSpy;
@@ -130,23 +121,6 @@ class E2E_AccountTests {
 		this.loggerInfoSpy = this.loggerSpyFactory('info');
 		this.loggerWarnSpy = this.loggerSpyFactory('warn');
 		this.loggerErrorSpy = this.loggerSpyFactory('error');
-	}
-
-	dataFactory(overrides: Partial<Types.AccountCreationAttrs> = {}) {
-		const accountAttrs: Types.AccountCreationAttrs = {
-			...this.sampleData,
-			...overrides,
-		};
-
-		return accountAttrs;
-	}
-
-	DTOFactory<T extends object>(object: T): T {
-		return { ...object };
-	}
-
-	UUIDFactory(uuid: UUID[]): UUID[] {
-		return uuid;
 	}
 
 	private loggerSpyFactory(type: 'info' | 'warn' | 'error'): SpiedFunction<pino.LogFn> {
@@ -191,6 +165,36 @@ class E2E_AccountTests {
 	}
 }
 
+class E2E_AccountTests {
+	private readonly sampleData: Types.AccountCreationAttrs = {
+		birthDate: '2008-04-01',
+		email: 'example@gmail.com',
+		name: 'Test name',
+		password: 'example',
+		type: Types.AccountType.CUSTOMER,
+		isBlocked: false,
+	};
+
+	dataFactory(overrides: Partial<Types.AccountCreationAttrs> = {}) {
+		const accountAttrs: Types.AccountCreationAttrs = {
+			...this.sampleData,
+			...overrides,
+		};
+
+		return accountAttrs;
+	}
+
+	DTOFactory<T extends object>(object: T): T {
+		return { ...object };
+	}
+
+	UUIDFactory(uuid: UUID[]): UUID[] {
+		return uuid;
+	}
+}
+
+type OptionalFieldsMatrix = Record<string, readonly unknown[]>;
+
 type Combination<T extends OptionalFieldsMatrix> = {
 	[K in keyof T as undefined extends T[K][number] ? K : never]?: Exclude<T[K][number], undefined>;
 } & {
@@ -200,9 +204,7 @@ type Combination<T extends OptionalFieldsMatrix> = {
 export class TestUtils {
 	static readonly accountTests = new AccountTests();
 	static readonly sessionTests = new SessionTests();
-	static readonly e2e = {
-		accountTests: new E2E_AccountTests(),
-	};
+	static readonly e2e = new E2E();
 
 	static DTOFactory<T extends object>(object: T): T {
 		return { ...object };

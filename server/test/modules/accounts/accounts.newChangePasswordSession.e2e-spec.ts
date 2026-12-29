@@ -41,7 +41,7 @@ describe('POST /changePasswordSession', () => {
 
 		expect(currentRedisRecord).not.toBeNull();
 
-		TestUtils.e2e.accountTests.expect.logger.info();
+		TestUtils.e2e.expect.logger.info();
 	});
 
 	it.each(optionalFieldsCases)('Exception Filter Test', async optionalFields => {
@@ -75,7 +75,7 @@ describe('POST /changePasswordSession', () => {
 
 		expect(currentRedisRecord).toBeNull();
 
-		TestUtils.e2e.accountTests.expect.logger.warn();
+		TestUtils.e2e.expect.logger.warn();
 	});
 
 	it.each(optionalFieldsCases)('Validation Pipe Test', async optionalFields => {
@@ -92,6 +92,6 @@ describe('POST /changePasswordSession', () => {
 			statusCode: status,
 		});
 
-		TestUtils.e2e.accountTests.expect.logger.warn();
+		TestUtils.e2e.expect.logger.warn();
 	});
 });

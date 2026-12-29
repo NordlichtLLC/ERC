@@ -62,7 +62,7 @@ describe('PUT /info', () => {
 			}),
 		);
 
-		TestUtils.e2e.accountTests.expect.logger.info();
+		TestUtils.e2e.expect.logger.info();
 	});
 
 	it.each(optionalFieldsCases)('Exception Filter Test', async optionalField => {
@@ -98,7 +98,7 @@ describe('PUT /info', () => {
 			}),
 		);
 
-		TestUtils.e2e.accountTests.expect.logger.warn();
+		TestUtils.e2e.expect.logger.warn();
 	});
 
 	it.each(optionalFieldsCases)('Validation Pipe Test', async optionalField => {
@@ -134,6 +134,6 @@ describe('PUT /info', () => {
 			}),
 		);
 
-		TestUtils.e2e.accountTests.expect.logger.warn();
+		TestUtils.e2e.expect.logger.warn();
 	});
 });
