@@ -20,11 +20,11 @@ export function useE2ETestContext() {
 	});
 
 	afterEach(() => {
-		TestUtils.e2e.accountTests.clearLoggerSpies();
+		TestUtils.e2e.clearLoggerSpies();
 	});
 
 	afterAll(async () => {
-		TestUtils.e2e.accountTests.restoreLoggerSpies();
+		TestUtils.e2e.restoreLoggerSpies();
 		await TestApp.stop(context.app);
 	});
 

@@ -34,11 +34,11 @@ describe('App E2E', () => {
 
 	it('should return 200', async () => {
 		await request(getApp().getHttpServer()).get('/').expect(200);
-		TestUtils.e2e.accountTests.expect.logger.info();
+		TestUtils.e2e.expect.logger.info();
 	});
 
 	it('should return 500', async () => {
 		await request(getApp().getHttpServer()).get('/test/error').expect(500);
-		TestUtils.e2e.accountTests.expect.logger.error();
+		TestUtils.e2e.expect.logger.error();
 	});
 });
