@@ -39,3 +39,8 @@ export interface SessionDisconnectServiceMetaDto {
 }
 
 export type SessionSignInControllerResponseDto = SessionControllerResponse;
+export type SessionCompareControllerResponseDto = SessionControllerResponse & {
+	container: {
+		result: boolean;
+	};
+};

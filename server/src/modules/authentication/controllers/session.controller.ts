@@ -1,8 +1,8 @@
 import { Body, Controller, Post, Res } from '@nestjs/common';
 import { SessionsService } from '../services/session.service.ts';
 
-import type * as DTO from '../dto/session.dto.ts';
-import type * as SessionTypes from '../types/session.types.ts';
+import * as DTO from '../dto/session.dto.ts';
+import * as SessionTypes from '../types/session.types.ts';
 import type { Response } from 'express';
 
 import { ReturnDataFactory } from '../../../utils/returnDataFactory.ts';
@@ -22,7 +22,10 @@ export class SessionController {
 			password: dto.password,
 		});
 
-		const sessionData = {};
+		const sessionData = {
+			sessionId: meta.container.sessionId,
+			sessionKey: meta.container.originSessionKey,
+		};
 
 		response.cookie('session', JSON.stringify(sessionData), {
 			httpOnly: true,
@@ -38,6 +41,29 @@ export class SessionController {
 				statusCode: 201,
 			},
 			{ statusCode: dto.statusCode },
+		);
+
+		return packed;
+	}
+
+	@Post('compare')
+	async compareSession(
+		@Body() dto: DTO.SessionCompareControllerBodyDto,
+	): Promise<SessionTypes.SessionCompareControllerResponseDto> {
+		const meta = await this.sessionsService.compare({
+			sessionId: dto.sessionId,
+			sessionKey: dto.sessionKey,
+		});
+
+		const packed = ReturnDataFactory.pack(
+			{
+				context: meta.context,
+				container: {
+					result: meta.result,
+				},
+				statusCode: 201,
+			},
+			{ statusCode: dto.statusCode, container: true },
 		);
 
 		return packed;
