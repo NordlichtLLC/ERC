@@ -10,6 +10,7 @@ import { MailModule } from './common/mail/mail.module.ts';
 import { AccountModule } from './modules/accounts/account.module.ts';
 import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module.ts';
 import { resolve } from 'node:path';
+import { AuthenticationModule } from './modules/authentication/authentication.module.ts';
 
 @Module({
 	imports: [
@@ -46,6 +47,7 @@ import { resolve } from 'node:path';
 		RedisModule,
 		MailModule,
 		CryptoWrapperModule,
+		AuthenticationModule
 	],
 	controllers: [AppController],
 	providers: [AppService],
