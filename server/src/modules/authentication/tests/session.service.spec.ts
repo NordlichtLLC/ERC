@@ -340,7 +340,7 @@ describe('AccountsService', () => {
 	});
 
 	describe('disconnect', () => {
-		const dto: SessionTypes.SessionDisconnectServiceParamsDto = TestUtils.DTOFactory({
+		const dto: SessionTypes.SessionDeleteServiceParamsDto = TestUtils.DTOFactory({
 			sessionId: 'Test session id',
 		});
 
@@ -352,7 +352,7 @@ describe('AccountsService', () => {
 		};
 		const jsonRedisSessionData = JSON.stringify(redisSessionData);
 
-		it('should return basic return and compare result', async () => {
+		it('should return basic return', async () => {
 			mockRedisClient.get.mockResolvedValueOnce(jsonRedisSessionData);
 			mockRedisClient.del.mockResolvedValueOnce(1);
 
@@ -373,6 +373,39 @@ describe('AccountsService', () => {
 
 			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
 			expect(mockRedisClient.del).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('getUser', () => {
+		const dto: SessionTypes.SessionDeleteServiceParamsDto = TestUtils.DTOFactory({
+			sessionId: 'Test session id',
+		});
+
+		const hashedSessionKey = 'Test hashed session key';
+
+		const redisSessionData: DTO.SessionRedisDataDto = {
+			sessionKey: hashedSessionKey,
+			userId: 1,
+		};
+		const jsonRedisSessionData = JSON.stringify(redisSessionData);
+
+		it('should return basic return', async () => {
+			mockRedisClient.get.mockResolvedValueOnce(jsonRedisSessionData);
+
+			const result = await service.getUser(dto);
+
+			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
+
+			expect(result).toEqual({
+				context: `Authentication session user ID ${redisSessionData.userId} received`,
+				userId: redisSessionData.userId
+			});
+		});
+
+		it('should return not found exception: Auth session undefined', async () => {
+			mockRedisClient.get.mockResolvedValueOnce(null);
+
+			await expect(service.getUser(dto)).rejects.toThrow(new HttpException('Auth session undefined', HttpStatus.NOT_FOUND));
 		});
 	});
 });

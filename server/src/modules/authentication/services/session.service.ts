@@ -101,8 +101,8 @@ export class SessionsService {
 	}
 
 	async delete(
-		dto: SessionTypes.SessionDisconnectServiceParamsDto,
-	): Promise<SessionTypes.SessionDisconnectServiceMetaDto> {
+		dto: SessionTypes.SessionDeleteServiceParamsDto,
+	): Promise<SessionTypes.SessionDeleteServiceMetaDto> {
 		const foundRecord = await this.redisService.getClient().get(dto.sessionId);
 		if(!foundRecord) throw new HttpException('Auth session undefined', HttpStatus.NOT_FOUND);
 		
@@ -116,5 +116,22 @@ export class SessionsService {
 		}
 
 		return { context: `Auth session ${dto.sessionId} has been deleted` };
+	}
+
+	async getUser(
+		dto: SessionTypes.SessionGetUserServiceParamsDto
+	): Promise<SessionTypes.SessionGetUserServiceMetaDto> {
+		const foundRecord = await this.redisService.getClient().get(dto.sessionId);
+		if(!foundRecord) throw new HttpException('Auth session undefined', HttpStatus.NOT_FOUND);
+
+		const parsedRecord = JSON.parse(foundRecord);
+		const validateResult = await validation(DTO.SessionRedisDataDto, parsedRecord);
+		
+		if(!validateResult.passed) throw new HttpException('Auth session data is incorrect', HttpStatus.INTERNAL_SERVER_ERROR);
+
+		return {
+			context: `Authentication session user ID ${validateResult.instance.userId} received`,
+			userId: validateResult.instance.userId
+		}
 	}
 }

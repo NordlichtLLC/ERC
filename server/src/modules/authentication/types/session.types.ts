@@ -31,11 +31,19 @@ export interface SessionCompareServiceMetaDto {
 	result: boolean;
 }
 
-export interface SessionDisconnectServiceParamsDto {
+export interface SessionDeleteServiceParamsDto {
 	sessionId: string;
 }
-export interface SessionDisconnectServiceMetaDto {
+export interface SessionDeleteServiceMetaDto {
 	context: string;
+}
+
+export interface SessionGetUserServiceParamsDto {
+	sessionId: string;
+}
+export interface SessionGetUserServiceMetaDto {
+	context: string;
+	userId: number;
 }
 
 export type SessionCreateControllerResponseDto = SessionControllerResponse;
