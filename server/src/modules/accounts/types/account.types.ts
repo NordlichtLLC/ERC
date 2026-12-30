@@ -66,7 +66,7 @@ export interface AccountNewConfirmServiceMetaDto {
 
 export type AccountGetOneServiceParamsDto =
 	| {
-			executerId?: number | undefined | null;
+			executorId?: number | undefined | null;
 			by: 'id';
 			subjectByInfo: number;
 			hiddenInfo?: {
@@ -75,7 +75,7 @@ export type AccountGetOneServiceParamsDto =
 			};
 	  }
 	| {
-			executerId?: number | undefined | null;
+			executorId?: number | undefined | null;
 			by: 'email';
 			subjectByInfo: string;
 			hiddenInfo?: {
@@ -97,7 +97,7 @@ export interface AccountGetOneServiceMetaDto {
 }
 
 export interface AccountDeleteServiceParamsDto {
-	executerId: number;
+	executorId: number;
 	accountId: number;
 }
 export interface AccountDeleteServiceMetaDto {
@@ -105,7 +105,7 @@ export interface AccountDeleteServiceMetaDto {
 }
 
 export interface AccountSetBlockServiceParamsDto {
-	executerId: number;
+	executorId: number;
 	accountId: number;
 	reason?: string;
 	blockStatus: boolean;

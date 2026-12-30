@@ -130,7 +130,7 @@ export class AccountDeleteControllerDto {
 	declare readonly statusCode?: boolean;
 
 	@IsInt()
-	declare readonly executerId: number;
+	declare readonly executorId: number;
 }
 
 export class AccountBlockControllerParamDto {
@@ -148,7 +148,7 @@ export class AccountBlockControllerDto {
 	declare readonly reason?: string;
 
 	@IsInt()
-	declare readonly executerId: number;
+	declare readonly executorId: number;
 }
 
 export class AccountUnBlockControllerParamDto {
@@ -166,7 +166,7 @@ export class AccountUnBlockControllerDto {
 	declare readonly reason?: string;
 
 	@IsInt()
-	declare readonly executerId: number;
+	declare readonly executorId: number;
 }
 
 export class AccountNewPasswordControllerDto {

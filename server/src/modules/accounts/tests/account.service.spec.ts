@@ -114,12 +114,12 @@ describe('AccountsService', () => {
 
 	describe('getOne', () => {
 		const commonIdDtoData = {
-			executerId: 1,
+			executorId: 1,
 			subjectByInfo: 2,
 		} as const;
 
 		const commonEmailDtoData = {
-			executerId: 1,
+			executorId: 1,
 			subjectByInfo: 'test@example.com',
 		} as const;
 
@@ -245,7 +245,7 @@ describe('AccountsService', () => {
 	describe('delete', () => {
 		const dto: AccountTypes.AccountDeleteServiceParamsDto = TestUtils.DTOFactory({
 			accountId: 1,
-			executerId: 2,
+			executorId: 2,
 		});
 
 		it('should return basic return', async () => {
@@ -288,7 +288,7 @@ describe('AccountsService', () => {
 
 		const commonDtoData = {
 			accountId: 1,
-			executerId: 2,
+			executorId: 2,
 		} as const;
 
 		const dtoGenerate = (

@@ -71,16 +71,16 @@ export class AccountController {
 		@Query() queryParam: DTO.AccountGetOneControllerQueryDto,
 		@Req() req: Request,
 	): Promise<AccountTypes.AccountGetOneControllerResponseDto> {
-		const executerId = Number(req.cookies.executerId);
-		if (!executerId || typeof executerId !== 'number')
-			throw new HttpException('Need executerId', HttpStatus.BAD_REQUEST);
+		const executorId = Number(req.cookies.executorId);
+		if (!executorId || typeof executorId !== 'number')
+			throw new HttpException('Need executorId', HttpStatus.BAD_REQUEST);
 
 		const { infoType, subjectId } = dtoParam;
 
 		const hiddenInfo = getPrivacyInfoByPolicy(infoType);
 
 		const meta = await this.AccountsService.getOne({
-			executerId,
+			executorId,
 			by: 'id',
 			subjectByInfo: subjectId,
 			hiddenInfo,
@@ -105,7 +105,7 @@ export class AccountController {
 	): Promise<AccountTypes.AccountDeleteControllerResponseDto> {
 		const meta = await this.AccountsService.delete({
 			accountId: dtoParam.subjectId,
-			executerId: dto.executerId,
+			executorId: dto.executorId,
 		});
 
 		const packed = ReturnDataFactory.pack(
@@ -126,7 +126,7 @@ export class AccountController {
 	): Promise<AccountTypes.AccountBlockControllerResponseDto> {
 		const meta = await this.AccountsService.setBlockStatus({
 			accountId: dtoParam.subjectId,
-			executerId: dto.executerId,
+			executorId: dto.executorId,
 			blockStatus: true,
 
 			...(dto.reason && { reason: dto.reason }),
@@ -150,7 +150,7 @@ export class AccountController {
 	): Promise<AccountTypes.AccountUnBlockControllerResponseDto> {
 		const meta = await this.AccountsService.setBlockStatus({
 			accountId: dtoParam.subjectId,
-			executerId: dto.executerId,
+			executorId: dto.executorId,
 			blockStatus: false,
 
 			...(dto.reason && { reason: dto.reason }),

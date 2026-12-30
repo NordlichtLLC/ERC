@@ -147,7 +147,7 @@ export class AccountsService {
 		if (!foundAccount) throw new HttpException('Account undefined', HttpStatus.NOT_FOUND);
 
 		return {
-			context: `Account ${foundAccount.id} has been retrieved by user with id ${dto.executerId ?? 'SERVICE'}`,
+			context: `Account ${foundAccount.id} has been retrieved by user with id ${dto.executorId ?? 'SERVICE'}`,
 			container: {
 				id: foundAccount.id,
 				email: foundAccount.email,
@@ -175,7 +175,7 @@ export class AccountsService {
 		await this.AccountsRepository.deleteByInstance(foundAccount);
 
 		return {
-			context: `Account ${dto.accountId} has been deleted by user with id ${dto.executerId}`,
+			context: `Account ${dto.accountId} has been deleted by user with id ${dto.executorId}`,
 		};
 	}
 
@@ -190,7 +190,7 @@ export class AccountsService {
 		});
 
 		return {
-			context: `Account ${dto.accountId} has been ${dto.blockStatus ? 'blocked' : 'unblocked'} by user with id ${dto.executerId}${dto.reason ? `. Reason: ${dto.reason}` : ''}`,
+			context: `Account ${dto.accountId} has been ${dto.blockStatus ? 'blocked' : 'unblocked'} by user with id ${dto.executorId}${dto.reason ? `. Reason: ${dto.reason}` : ''}`,
 		};
 	}
 
