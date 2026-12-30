@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Post, Res } from '@nestjs/common';
 import { SessionsService } from '../services/session.service.ts';
 
 import * as DTO from '../dto/session.dto.ts';
@@ -15,7 +15,7 @@ export class SessionController {
 	async createSession(
 		@Body() dto: DTO.SessionCreateSessionControllerDto,
 		@Res({ passthrough: true }) response: Response,
-	): Promise<SessionTypes.SessionSignInControllerResponseDto> {
+	): Promise<SessionTypes.SessionCreateControllerResponseDto> {
 		const meta = await this.sessionsService.create({
 			by: 'email',
 			accountEmail: dto.email,
@@ -64,6 +64,25 @@ export class SessionController {
 				statusCode: 201,
 			},
 			{ statusCode: dto.statusCode, container: true },
+		);
+
+		return packed;
+	}
+
+	@Delete()
+	async deleteSession(
+		@Body() dto: DTO.SessionDeleteControllerBodyDto,
+	): Promise<SessionTypes.SessionDeleteControllerResponseDto> {
+		const meta = await this.sessionsService.delete({
+			sessionId: dto.sessionId,
+		});
+
+		const packed = ReturnDataFactory.pack(
+			{
+				context: meta.context,
+				statusCode: 200,
+			},
+			{ statusCode: dto.statusCode },
 		);
 
 		return packed;

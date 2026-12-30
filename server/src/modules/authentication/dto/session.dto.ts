@@ -39,3 +39,12 @@ export class SessionCompareControllerBodyDto {
 	@IsBoolean()
 	declare readonly statusCode?: boolean;
 }
+
+export class SessionDeleteControllerBodyDto {
+	@IsOptional()
+	@IsBoolean()
+	declare readonly statusCode? : boolean;
+
+	@IsString()
+	declare readonly sessionId: string;
+}
