@@ -1,6 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
 
-// import * as SessionTypes from '../../../src/modules/authentication/types/session.types.ts';
 import * as DTO from '../../../src/modules/authentication/dto/session.dto.ts';
 import { TestUtils } from '../../../src/utils/testUtils.ts';
 import { useE2ETestContext } from '../../helpers/hooks.ts';
