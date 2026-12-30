@@ -358,7 +358,7 @@ describe('AccountsService', () => {
 
 			const result = await service.delete(dto);
 
-			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
+			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId);
 			expect(mockRedisClient.del).toHaveBeenCalledTimes(1);
 
 			expect(result).toEqual({
@@ -369,9 +369,11 @@ describe('AccountsService', () => {
 		it('should return not found exception: Auth session undefined', async () => {
 			mockRedisClient.get.mockResolvedValueOnce(null);
 
-			await expect(service.delete(dto)).rejects.toThrow(new HttpException('Auth session undefined', HttpStatus.NOT_FOUND));
+			await expect(service.delete(dto)).rejects.toThrow(
+				new HttpException('Auth session undefined', HttpStatus.NOT_FOUND),
+			);
 
-			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
+			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId);
 			expect(mockRedisClient.del).not.toHaveBeenCalled();
 		});
 	});
@@ -394,18 +396,20 @@ describe('AccountsService', () => {
 
 			const result = await service.getUser(dto);
 
-			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
+			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId);
 
 			expect(result).toEqual({
 				context: `Authentication session user ID ${redisSessionData.userId} received`,
-				userId: redisSessionData.userId
+				userId: redisSessionData.userId,
 			});
 		});
 
 		it('should return not found exception: Auth session undefined', async () => {
 			mockRedisClient.get.mockResolvedValueOnce(null);
 
-			await expect(service.getUser(dto)).rejects.toThrow(new HttpException('Auth session undefined', HttpStatus.NOT_FOUND));
+			await expect(service.getUser(dto)).rejects.toThrow(
+				new HttpException('Auth session undefined', HttpStatus.NOT_FOUND),
+			);
 		});
 	});
 });

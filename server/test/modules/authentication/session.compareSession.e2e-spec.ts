@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 
-import * as DTO from '../../../src/modules/authentication/dto/session.dto.ts';
+import type * as DTO from '../../../src/modules/authentication/dto/session.dto.ts';
 import { TestUtils } from '../../../src/utils/testUtils.ts';
 import { useE2ETestContext } from '../../helpers/hooks.ts';
 
@@ -11,7 +11,7 @@ describe('POST /compare', () => {
 
 	const optionalFieldsCases = TestUtils.getAllOptionsCases({
 		statusCode: [true, false, undefined],
-		result: [true, false]
+		result: [true, false],
 	});
 
 	const generalData = {
@@ -24,16 +24,18 @@ describe('POST /compare', () => {
 		sessionId: 'Test Session Id',
 	};
 
-	const daysTTL = 30
+	const daysTTL = 30;
 
 	it.each(optionalFieldsCases)('Interceptor Success Test', async optionalField => {
 		const hashedKey = E2Econtext.context.cryptoWrapper.getHashedToken(generalData.sessionKey);
 
 		const loadData: DTO.SessionRedisDataDto = {
 			sessionKey: hashedKey,
-			userId: 1
-		}
-		await E2Econtext.context.redisService.getClient().set(generalData.sessionId, JSON.stringify(loadData), 'EX', 60*60*24*daysTTL);
+			userId: 1,
+		};
+		await E2Econtext.context.redisService
+			.getClient()
+			.set(generalData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
 		const status = 201;
 
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
@@ -49,7 +51,7 @@ describe('POST /compare', () => {
 		expect(response.body).toEqual({
 			context: expect.any(String),
 			container: {
-				result: optionalField.result
+				result: optionalField.result,
 			},
 			...(dto.statusCode !== false && { statusCode: status }),
 		});
@@ -62,15 +64,17 @@ describe('POST /compare', () => {
 
 		const loadData: DTO.SessionRedisDataDto = {
 			sessionKey: hashedKey,
-			userId: 1
-		}
-		await E2Econtext.context.redisService.getClient().set(generalData.sessionId, JSON.stringify(loadData), 'EX', 60*60*24*daysTTL);
+			userId: 1,
+		};
+		await E2Econtext.context.redisService
+			.getClient()
+			.set(generalData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
 		const status = 404;
 
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
 			statusCode: optionalField.statusCode,
 			sessionId: 'Bad session Id',
-			sessionKey: optionalField.result ? generalData.sessionKey : badGeneralData.sessionKey
+			sessionKey: optionalField.result ? generalData.sessionKey : badGeneralData.sessionKey,
 		});
 
 		const response = await request(E2Econtext.context.app.getHttpServer())
@@ -91,15 +95,17 @@ describe('POST /compare', () => {
 
 		const loadData: DTO.SessionRedisDataDto = {
 			sessionKey: hashedKey,
-			userId: 1
-		}
-		await E2Econtext.context.redisService.getClient().set(generalData.sessionId, JSON.stringify(loadData), 'EX', 60*60*24*daysTTL);
+			userId: 1,
+		};
+		await E2Econtext.context.redisService
+			.getClient()
+			.set(generalData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
 		const status = 400;
 
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
 			statusCode: optionalField.statusCode,
 			sessionId: 123,
-			sessionKey: optionalField.result ? generalData.sessionKey : badGeneralData.sessionKey
+			sessionKey: optionalField.result ? generalData.sessionKey : badGeneralData.sessionKey,
 		});
 
 		const response = await request(E2Econtext.context.app.getHttpServer())
