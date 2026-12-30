@@ -100,9 +100,12 @@ export class SessionsService {
 		return { context: `Auth session has been compared with result: ${result}`, result };
 	}
 
-	async disconnect(
+	async delete(
 		dto: SessionTypes.SessionDisconnectServiceParamsDto,
 	): Promise<SessionTypes.SessionDisconnectServiceMetaDto> {
+		const foundRecord = await this.redisService.getClient().get(dto.sessionId);
+		if(!foundRecord) throw new HttpException('Auth session undefined', HttpStatus.NOT_FOUND);
+		
 		const result = await this.redisService.getClient().del(dto.sessionId);
 
 		if (result === 0) {
@@ -112,6 +115,6 @@ export class SessionsService {
 			);
 		}
 
-		return { context: `Auth session ${dto.sessionId} has been delete` };
+		return { context: `Auth session ${dto.sessionId} has been deleted` };
 	}
 }

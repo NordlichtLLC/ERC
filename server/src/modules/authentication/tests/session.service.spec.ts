@@ -344,16 +344,35 @@ describe('AccountsService', () => {
 			sessionId: 'Test session id',
 		});
 
+		const hashedSessionKey = 'Test hashed session key';
+
+		const redisSessionData: DTO.SessionRedisDataDto = {
+			sessionKey: hashedSessionKey,
+			userId: 1,
+		};
+		const jsonRedisSessionData = JSON.stringify(redisSessionData);
+
 		it('should return basic return and compare result', async () => {
+			mockRedisClient.get.mockResolvedValueOnce(jsonRedisSessionData);
 			mockRedisClient.del.mockResolvedValueOnce(1);
 
-			const result = await service.disconnect(dto);
+			const result = await service.delete(dto);
 
+			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
 			expect(mockRedisClient.del).toHaveBeenCalledTimes(1);
 
 			expect(result).toEqual({
-				context: `Auth session ${dto.sessionId} has been delete`,
+				context: `Auth session ${dto.sessionId} has been deleted`,
 			});
+		});
+
+		it('should return not found exception: Auth session undefined', async () => {
+			mockRedisClient.get.mockResolvedValueOnce(null);
+
+			await expect(service.delete(dto)).rejects.toThrow(new HttpException('Auth session undefined', HttpStatus.NOT_FOUND));
+
+			expect(mockRedisClient.get).toHaveBeenCalledWith(dto.sessionId)
+			expect(mockRedisClient.del).not.toHaveBeenCalled();
 		});
 	});
 });
