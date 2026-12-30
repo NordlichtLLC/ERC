@@ -8,12 +8,14 @@ import {
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
+const SKIP_TYPES: unknown[] = [String, Boolean, Number, Array, Object];
+
 @Injectable()
 export class ValidationPipe implements PipeTransform {
-	async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
-		const { metatype } = metadata;
-
-		if (!metatype) return value;
+	async transform(value: unknown, { metatype, type }: ArgumentMetadata): Promise<unknown> {
+		if (type === 'custom' || !metatype || SKIP_TYPES.includes(metatype)) {
+			return value;
+		}
 
 		const obj = plainToInstance<object, unknown>(metatype, value);
 		const errors = await validate(obj);
