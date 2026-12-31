@@ -39,15 +39,15 @@ export const sessionOwnerGuard = (
 					HttpStatus.BAD_REQUEST,
 				);
 
-			const executorSessionId = Number(cookie.sessionId);
+			const executorSessionId = cookie.sessionId;
 
 			const source = request[src] as Record<string, unknown> | undefined;
-			const targetUserId = Number(source?.[paramName]);
+			const targetUserSessionId = source?.[paramName];
 
-			if (!targetUserId)
-				throw new HttpException('targetUserId must be a number', HttpStatus.BAD_REQUEST);
+			if (!targetUserSessionId || typeof targetUserSessionId !== 'string')
+				throw new HttpException('targetUserId must be a string', HttpStatus.BAD_REQUEST);
 
-			return executorSessionId === targetUserId;
+			return executorSessionId === targetUserSessionId;
 		}
 	}
 
