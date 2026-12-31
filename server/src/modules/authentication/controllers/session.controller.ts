@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Post, Res, UseGuards } from '@nestjs/common';
 import { SessionsService } from '../services/session.service.ts';
 
 import * as DTO from '../dto/session.dto.ts';
@@ -6,6 +6,8 @@ import * as SessionTypes from '../types/session.types.ts';
 import type { Response } from 'express';
 
 import { ReturnDataFactory } from '../../../utils/returnDataFactory.ts';
+import { SessionGuard } from '../../../guards/session.guard.ts';
+import { sessionOwnerGuard } from '../../../guards/sessionOwner.guard.ts';
 
 @Controller('session')
 export class SessionController {
@@ -69,6 +71,7 @@ export class SessionController {
 		return packed;
 	}
 
+	@UseGuards(SessionGuard, sessionOwnerGuard('sessionId', 'body'))
 	@Delete()
 	async deleteSession(
 		@Body() dto: DTO.SessionDeleteControllerBodyDto,

@@ -13,36 +13,49 @@ describe('POST /compare', () => {
 		statusCode: [true, false, undefined],
 	});
 
-	const sessionId = 'Test Session Id';
-
 	const daysTTL = 30;
+
+	const sessionData = {
+		sessionId: 'TestExecuterId',
+		sessionKey: 'TestExecuterKey',
+	};
+	const badSessionData = {
+		sessionId: sessionData.sessionId,
+		sessionKey: 'BadExecuterKey',
+	};
+	const cookie = `session=${encodeURIComponent(JSON.stringify(sessionData))}`;
+	const badCookie = `session=${encodeURIComponent(JSON.stringify(badSessionData))}`;
 
 	it.each(optionalFieldsCases)('Interceptor Success Test', async optionalField => {
 		const loadData: DTO.SessionRedisDataDto = {
-			sessionKey: 'test key',
+			sessionKey: E2Econtext.context.cryptoWrapper.getHashedToken(sessionData.sessionKey),
 			userId: 1,
 		};
 		await E2Econtext.context.redisService
 			.getClient()
-			.set(sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
+			.set(sessionData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
+
 		const status = 200;
 
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
-			sessionId,
+			sessionId: sessionData.sessionId,
 			...optionalField,
 		});
 
 		const response = await request(E2Econtext.context.app.getHttpServer())
 			.delete(`/session`)
 			.send(dto)
-			.expect(status);
+			.expect(status)
+			.set('Cookie', cookie);
 
 		expect(response.body).toEqual({
 			context: expect.any(String),
 			...(dto.statusCode !== false && { statusCode: status }),
 		});
 
-		const currentRedisRecord = await E2Econtext.context.redisService.getClient().get(sessionId);
+		const currentRedisRecord = await E2Econtext.context.redisService
+			.getClient()
+			.get(sessionData.sessionId);
 		expect(currentRedisRecord).toBeNull();
 
 		TestUtils.e2e.expect.logger.info();
@@ -50,30 +63,33 @@ describe('POST /compare', () => {
 
 	it.each(optionalFieldsCases)('Exeception Filter Test', async optionalField => {
 		const loadData: DTO.SessionRedisDataDto = {
-			sessionKey: 'test key',
+			sessionKey: E2Econtext.context.cryptoWrapper.getHashedToken(sessionData.sessionKey),
 			userId: 1,
 		};
 		await E2Econtext.context.redisService
 			.getClient()
-			.set(sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
+			.set('other-id', JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
 		const status = 404;
 
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
-			sessionId: 'Bad test id',
+			sessionId: sessionData.sessionId,
 			...optionalField,
 		});
 
 		const response = await request(E2Econtext.context.app.getHttpServer())
 			.delete(`/session`)
 			.send(dto)
-			.expect(status);
+			.expect(status)
+			.set('Cookie', cookie);
 
 		expect(response.body).toEqual({
 			message: expect.any(String),
 			statusCode: status,
 		});
 
-		const currentRedisRecord = await E2Econtext.context.redisService.getClient().get(sessionId);
+		const currentRedisRecord = await E2Econtext.context.redisService
+			.getClient()
+			.get('other-id');
 		expect(currentRedisRecord).not.toBeNull();
 
 		TestUtils.e2e.expect.logger.warn();
@@ -81,12 +97,12 @@ describe('POST /compare', () => {
 
 	it.each(optionalFieldsCases)('Validation Pipe Test', async optionalField => {
 		const loadData: DTO.SessionRedisDataDto = {
-			sessionKey: 'test key',
+			sessionKey: E2Econtext.context.cryptoWrapper.getHashedToken(sessionData.sessionKey),
 			userId: 1,
 		};
 		await E2Econtext.context.redisService
 			.getClient()
-			.set(sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
+			.set(sessionData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
 		const status = 400;
 
 		const dto = TestUtils.e2e.accountTests.DTOFactory({
@@ -97,14 +113,85 @@ describe('POST /compare', () => {
 		const response = await request(E2Econtext.context.app.getHttpServer())
 			.delete(`/session`)
 			.send(dto)
-			.expect(status);
+			.expect(status)
+			.set('Cookie', cookie);
 
 		expect(response.body).toEqual({
 			message: expect.any(String),
 			statusCode: status,
 		});
 
-		const currentRedisRecord = await E2Econtext.context.redisService.getClient().get(sessionId);
+		const currentRedisRecord = await E2Econtext.context.redisService
+			.getClient()
+			.get(sessionData.sessionId);
+		expect(currentRedisRecord).not.toBeNull();
+
+		TestUtils.e2e.expect.logger.warn();
+	});
+
+	it.each(optionalFieldsCases)('SessionOwner Guard Test', async optionalField => {
+		const loadData: DTO.SessionRedisDataDto = {
+			sessionKey: E2Econtext.context.cryptoWrapper.getHashedToken(sessionData.sessionKey),
+			userId: 1,
+		};
+		await E2Econtext.context.redisService
+			.getClient()
+			.set(sessionData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
+		const status = 403;
+
+		const dto = TestUtils.e2e.accountTests.DTOFactory({
+			sessionId: 'other-id',
+			...optionalField,
+		});
+
+		const response = await request(E2Econtext.context.app.getHttpServer())
+			.delete(`/session`)
+			.send(dto)
+			.expect(status)
+			.set('Cookie', cookie);
+
+		expect(response.body).toEqual({
+			message: expect.any(String),
+			statusCode: status,
+		});
+
+		const currentRedisRecord = await E2Econtext.context.redisService
+			.getClient()
+			.get(sessionData.sessionId);
+		expect(currentRedisRecord).not.toBeNull();
+
+		TestUtils.e2e.expect.logger.warn();
+	});
+
+	it.each(optionalFieldsCases)('Session Guard Test', async optionalField => {
+		const loadData: DTO.SessionRedisDataDto = {
+			sessionKey: E2Econtext.context.cryptoWrapper.getHashedToken(sessionData.sessionKey),
+			userId: 1,
+		};
+		await E2Econtext.context.redisService
+			.getClient()
+			.set(sessionData.sessionId, JSON.stringify(loadData), 'EX', 60 * 60 * 24 * daysTTL);
+		const status = 403;
+
+		const dto = TestUtils.e2e.accountTests.DTOFactory({
+			sessionId: sessionData.sessionId,
+			...optionalField,
+		});
+
+		const response = await request(E2Econtext.context.app.getHttpServer())
+			.delete(`/session`)
+			.send(dto)
+			.expect(status)
+			.set('Cookie', badCookie);
+
+		expect(response.body).toEqual({
+			message: expect.any(String),
+			statusCode: status,
+		});
+
+		const currentRedisRecord = await E2Econtext.context.redisService
+			.getClient()
+			.get(sessionData.sessionId);
 		expect(currentRedisRecord).not.toBeNull();
 
 		TestUtils.e2e.expect.logger.warn();
