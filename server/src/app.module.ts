@@ -11,6 +11,7 @@ import { AccountModule } from './modules/accounts/account.module.ts';
 import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module.ts';
 import { resolve } from 'node:path';
 import { AuthenticationModule } from './modules/authentication/authentication.module.ts';
+import { AuthorizationModule } from './modules/authorization/authorization.module.ts';
 
 @Module({
 	imports: [
@@ -41,7 +42,12 @@ import { AuthenticationModule } from './modules/authentication/authentication.mo
 				path: 'financial-messages',
 				module: FinancialMessagesModule,
 			},
+			{
+				path: 'authorization',
+				module: AuthorizationModule,
+			}
 		]),
+		AuthorizationModule,
 		FinancialMessagesModule,
 		AccountModule,
 		RedisModule,
