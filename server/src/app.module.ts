@@ -10,6 +10,7 @@ import { MailModule } from './common/mail/mail.module.ts';
 import { AccountModule } from './modules/accounts/account.module.ts';
 import { CryptoWrapperModule } from './common/cryptoWrapper/cryptoWrapper.module.ts';
 import { resolve } from 'node:path';
+import { AuthorizationModule } from './modules/authorization/authorization.module.ts';
 
 @Module({
 	imports: [
@@ -40,7 +41,12 @@ import { resolve } from 'node:path';
 				path: 'financial-messages',
 				module: FinancialMessagesModule,
 			},
+			{
+				path: 'authorization',
+				module: AuthorizationModule,
+			}
 		]),
+		AuthorizationModule,
 		FinancialMessagesModule,
 		AccountModule,
 		RedisModule,
